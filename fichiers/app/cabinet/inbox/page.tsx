@@ -1,10 +1,5 @@
 'use client'
 
-import { canalNom } from '@/lib/cabinet-os/helpers'
-import { reponseLocale } from '@/lib/cabinet-os/reponse'
-import { supabase } from '@/lib/supabase'
-
-import { locale } from '@/lib/cabinet-os/helpers'
 import { useEffect, useMemo, useState } from 'react'
 import { useCab } from '@/lib/cabinet-os/store'
 import { Avatar, Btn, Card, Empty, Field, Modal, PageHead } from '@/lib/cabinet-os/ui'
@@ -24,14 +19,12 @@ export default function Page() {
   const [canal, setCanal] = useState<'tous' | Canal>('tous')
   const [sel, setSel] = useState<string | null>(null)
   const [texte, setTexte] = useState('')
-  const [suggBusy, setSuggBusy] = useState(false)
-  const [suggNote, setSuggNote] = useState<string | null>(null)
   const [canalRep, setCanalRep] = useState<Canal>('whatsapp')
   const [envoi, setEnvoi] = useState(false)
   const [add, setAdd] = useState(false)
   const [fiche, setFiche] = useState<string | null>(null)
   const [f, setF] = useState({ target_id: '', canal: 'linkedin' as Canal, contenu: '' })
-  const loc = locale(lang)
+  const loc = lang === 'en' ? 'en-GB' : 'fr-FR'
 
   const fils = useMemo<Fil[]>(() => {
     const groupes = new Map<string, ConvMsg[]>()
@@ -58,36 +51,10 @@ export default function Page() {
       const dernierEntrant = [...cur.msgs].reverse().find((m) => m.direction === 'entrant')
       setCanalRep(dernierEntrant?.canal ?? cur.dernier.canal)
     }
-    setSuggNote(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel])
 
   const manuel = !(CANAUX.find((c) => c.v === canalRep)?.auto ?? false)
-
-  // Reponse IA : brouillon a partir de la conversation et du catalogue, a relire avant d'envoyer
-  const suggerer = async () => {
-    if (!cur?.targetId) return
-    const p = data.prospects.find((x) => x.id === cur.targetId)
-    const l3: 'fr' | 'en' | 'ar' = lang
-    const local = (note: string) => { setTexte(reponseLocale(p, data.offres, l3)); setSuggNote(note) }
-    if (mode !== 'live') return local(tr('Mode démo : brouillon type, sans IA. Relisez-le avant d’envoyer.', 'Demo mode: template draft, without AI. Review it before sending.', 'وضع تجريبي: مسودة نموذجية دون ذكاء اصطناعي. راجعوها قبل الإرسال.'))
-    setSuggBusy(true)
-    try {
-      const { data: ses } = await supabase.auth.getSession()
-      const res = await fetch('/api/cabinet/inbox-suggerer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ses.session?.access_token ?? ''}` },
-        body: JSON.stringify({ target_id: cur.targetId, canal: canalRep, langue: lang, historique: cur.msgs.slice(-8).map((m) => ({ sens: m.direction === 'entrant' ? 'in' : 'out', texte: m.contenu })) }),
-      })
-      const j = await res.json().catch(() => ({}))
-      if (res.ok && j.reponse) { setTexte(j.reponse); setSuggNote(tr('Brouillon proposé par l’IA à partir de la conversation et de votre catalogue. Relisez-le avant d’envoyer.', 'Draft proposed by the AI from the conversation and your catalogue. Review it before sending.', 'مسودة اقترحها الذكاء الاصطناعي انطلاقاً من المحادثة والكتالوج. راجعوها قبل الإرسال.')) }
-      else local(tr('L’IA est indisponible : brouillon type proposé. Relisez-le avant d’envoyer.', 'AI is unavailable: template draft proposed. Review it before sending.', 'الذكاء الاصطناعي غير متاح: اقتُرحت مسودة نموذجية. راجعوها قبل الإرسال.'))
-    } catch {
-      local(tr('Connexion impossible : brouillon type proposé. Relisez-le avant d’envoyer.', 'Connection failed: template draft proposed. Review it before sending.', 'تعذّر الاتصال: اقتُرحت مسودة نموذجية. راجعوها قبل الإرسال.'))
-    } finally {
-      setSuggBusy(false)
-    }
-  }
   const envoyer = async () => {
     if (!cur?.targetId || !texte.trim()) return
     setEnvoi(true)
@@ -119,7 +86,7 @@ export default function Page() {
         <Card><div className="text-[12.5px] t-muted">{tr('Tous les canaux', 'All channels')}</div><div className="text-[24px] font-bold">{fm(total)}</div><div className="text-[12px] t-muted">{tr('reçus au total', 'received in total')}</div></Card>
         {CANAUX.map((c) => (
           <Card key={c.v} style={{ borderTop: `3px solid ${c.color}` }}>
-            <div className="text-[12.5px] t-muted">{canalNom(c, lang)}</div>
+            <div className="text-[12.5px] t-muted">{c.l}</div>
             <div className="text-[24px] font-bold">{fm(data.stats[c.v].recus)}</div>
             <div className="text-[12px] t-muted">{tr('reçus', 'received')} · {data.stats[c.v].nonLus} {tr('non lus', 'unread')}</div>
           </Card>
@@ -128,7 +95,7 @@ export default function Page() {
 
       <div className="flex flex-wrap gap-2 mb-4">
         <button className={`cab-chip ${canal === 'tous' ? 'on' : ''}`} onClick={() => setCanal('tous')}>{tr('Tous', 'All')}<Bulle n={totalNonLus(data.stats)} /></button>
-        {CANAUX.map((c) => <button key={c.v} className={`cab-chip ${canal === c.v ? 'on' : ''}`} onClick={() => setCanal(c.v)}>{canalNom(c, lang)}<Bulle n={data.stats[c.v].nonLus} /></button>)}
+        {CANAUX.map((c) => <button key={c.v} className={`cab-chip ${canal === c.v ? 'on' : ''}`} onClick={() => setCanal(c.v)}>{c.l}<Bulle n={data.stats[c.v].nonLus} /></button>)}
       </div>
 
       <div className="grid gap-4" style={{ gridTemplateColumns: 'minmax(260px,340px) 1fr' }}>
@@ -169,13 +136,12 @@ export default function Page() {
                 <div className="mt-3">
                   <div className="flex flex-wrap gap-2 mb-2">
                     <select className="cab-select" style={{ width: 'auto' }} value={canalRep} onChange={(e) => setCanalRep(e.target.value as Canal)} aria-label={tr('Répondre via', 'Reply via')}>
-                      {CANAUX.map((c) => <option key={c.v} value={c.v}>{canalNom(c, lang)}{c.auto ? '' : ` (${tr('manuel', 'manual')})`}</option>)}
+                      {CANAUX.map((c) => <option key={c.v} value={c.v}>{c.l}{c.auto ? '' : ` (${tr('manuel', 'manual')})`}</option>)}
                     </select>
                   </div>
                   <textarea className="cab-textarea" value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={tr('Votre réponse…', 'Your reply…')} />
                   {manuel && <div className="text-[12px] t-muted mt-1">{tr('Ce canal n’est pas automatisé : le texte est copié et enregistré dans la conversation, collez-le ensuite dans LinkedIn, Messenger ou vos SMS.', 'This channel is not automated: the text is copied and logged in the conversation; then paste it into LinkedIn, Messenger or your SMS.')}</div>}
-                  {suggNote && <div className="text-[11.5px] t-muted mt-1">{suggNote}</div>}
-                  <div className="flex justify-end gap-2 mt-2"><Btn kind="gold" disabled={suggBusy} onClick={suggerer}>✨ {suggBusy ? tr('Rédaction…', 'Writing…', 'جارٍ الكتابة…') : tr('Réponse IA', 'AI reply', 'رد بالذكاء الاصطناعي')}</Btn><Btn kind="primary" disabled={envoi || !texte.trim()} onClick={envoyer}>{manuel ? tr('Copier et enregistrer', 'Copy and log') : tr('Envoyer', 'Send')}</Btn></div>
+                  <div className="flex justify-end mt-2"><Btn kind="primary" disabled={envoi || !texte.trim()} onClick={envoyer}>{manuel ? tr('Copier et enregistrer', 'Copy and log') : tr('Envoyer', 'Send')}</Btn></div>
                 </div>
               ) : <div className="text-[12.5px] t-muted mt-3">{tr('Expéditeur non rattaché à un prospect : ajoutez-le dans Prospects pour répondre.', 'Sender not linked to a prospect: add them in Prospects to reply.')}</div>}
             </>

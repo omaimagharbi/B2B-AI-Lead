@@ -1,6 +1,5 @@
 'use client'
 
-import { enteteJsonAuth } from '@/lib/auth-headers'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -1758,7 +1757,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: await enteteJsonAuth(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           target_id: targetId,
           type_envoi: typeEnvoi,
@@ -1792,7 +1791,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: await enteteJsonAuth(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           target_id: targetId,
           type_envoi: typeEnvoi,
@@ -1823,7 +1822,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: await enteteJsonAuth(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ target_id: targetId, type_envoi: 'diagnostic', canal_force: canal }),
       })
       const data = await res.json()
@@ -1862,7 +1861,7 @@ export default function DashboardPage() {
       try {
         const res = await fetch('/api/outreach/send', {
           method: 'POST',
-          headers: await enteteJsonAuth(),
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ target_id: targetId, type_envoi: typeEnvoi }),
         })
         if (!res.ok) {

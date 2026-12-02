@@ -21,15 +21,11 @@ export async function POST(req: NextRequest) {
 
     const { data: cible } = await supabaseAdmin
       .from('targets')
-      .select('id, client_id, telephone, email, ne_plus_contacter')
+      .select('id, client_id, telephone, email')
       .eq('id', target_id)
       .single()
     if (!cible || cible.client_id !== auth.clientId) {
       return NextResponse.json({ error: 'Cible introuvable dans ce cabinet' }, { status: 404 })
-    }
-
-    if (cible.ne_plus_contacter) {
-      return NextResponse.json({ error: "Ce prospect s'est desinscrit : aucun message ne peut lui etre envoye" }, { status: 400 })
     }
 
     if (canal === 'whatsapp') {

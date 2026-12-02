@@ -1,22 +1,79 @@
-# Patch lots 6 a 15 - a appliquer sur le lot 5
+# Patch PiloBrain : V21 -> V22 (Cabinet OS, lots 1 a 5)
 
-Contient uniquement ce qui change entre `PiloBrain-V22-cabinet-lot5-complet` et le lot 15. Cumulatif : il remplace tous les patchs precedents.
-Lots : 6 Clients & apprenants, 7 Assistant IA, 8 Rapports, 9 Securisation des envois, 10 Equipe & Parametres, 11 Rejet d'un diagnostic et demande d'informations, 12 Arabe, 13 Signaux sociaux, 14 Connexion Meta + option B + menu fixe, 15 Alignement sur la maquette.
+Ce patch contient uniquement ce qui change par rapport a ton V21. Rien dans l'immobilier
+(`app/immo`, `app/api/immo`, `lib/immo-os`) n'est touche.
 
-## Methode A (copie)
-Sauvegarde ton projet, puis copie le contenu du dossier `fichiers/` par-dessus (36 fichiers nouveaux, 33 modifies).
+## Methode A (la plus simple) : copier les fichiers
+1. Sauvegarde ton projet V21 (ou fais un commit git).
+2. Copie le contenu du dossier `fichiers/` PAR-DESSUS ton projet (memes chemins). Les 34 fichiers
+   nouveaux sont ajoutes, les 8 fichiers modifies sont remplaces.
+3. Si tu as modifie toi-meme l'un des 8 fichiers modifies depuis le V21, ne les ecrase pas :
+   utilise la methode B ou lis leur diff dans `cabinet-V21-vers-V22.patch`.
 
-## Methode B (patch)
-Depuis la racine du projet : `patch -p1 < cabinet-lot5-vers-lot15.patch`
-A preferer si tu as modifie toi-meme l'un des fichiers existants (voir README.md du projet).
+## Methode B : appliquer le patch
+Depuis la racine de ton projet V21 :
 
-## Ensuite
-1. Dans Supabase, executer dans l'ordre : `84_cabinet_os.sql`, `85_cabinet_os_lot2.sql`, `86_cabinet_inbox.sql` (si ce n'est pas fait), puis **`87_cabinet_apprenants.sql`, `88_cabinet_signaux.sql`, `89_cabinet_reseaux.sql`, `90_cabinet_vitrine.sql`**. Tous sont sans risque si relances.
-2. Variables : `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY` (assistant, analyse des signaux, reponse IA), `GOOGLE_CALENDAR_CLIENT_ID` (agenda), `NEXT_PUBLIC_SITE_URL`, et pour Facebook / Instagram / Messenger `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` (voir `GUIDE-META.md`).
-3. Redeployer. Deployer ensemble les routes securisees ET les pages qui envoient le jeton (dashboard + cabinet).
-4. Faire un essai complet avec un prospect de test (envoi, validation, import CSV, invitation, Google Agenda, signal avec analyse IA, reponse IA).
+    patch -p1 --dry-run < cabinet-V21-vers-V22.patch   # verification, ne change rien
+    patch -p1 < cabinet-V21-vers-V22.patch
 
-## Lot 15 (resume)
-Tableau de bord (6 indicateurs avec evolution, 4 cartes, assistant), Ciblage (carte de detection des signaux appliquee pour de vrai), Prospects (import CSV, colonnes de la maquette), Diagnostic (service vise), Catalogue (taux d'occupation, unites de prix, Modifier, Autre), Clients & apprenants (evolutions), Boite de reception (Reponse IA), Assistant IA (panneau 12 rubriques / 24 questions), Equipe (invitation + connexions), en-tete lisible, menu fixe. Migration : `90_cabinet_vitrine.sql`.
+(ou `git apply -p1 cabinet-V21-vers-V22.patch` sur un depot git propre). Teste : applique sur le V21 d'origine,
+le patch redonne exactement la version V22.
 
-L'immobilier (`app/immo`, `app/api/immo`, `lib/immo-os`) n'est pas touche.
+## Ensuite (dans cet ordre)
+1. Supabase > SQL Editor : `84_cabinet_os.sql`, puis `85_cabinet_os_lot2.sql`, puis `86_cabinet_inbox.sql`
+   (additives, sans risque si relancees).
+2. Redeployer. Ouvrir `/cabinet` (ou le bouton dore "PiloBrain Cabinet" en haut du dashboard classique).
+
+## Fichiers modifies (a relire si tu as touche au code depuis V21)
+- README.md
+- app/api/outreach/send/route.ts
+- app/api/strategie/generer/route.ts
+- app/dashboard/page.tsx
+- app/diagnostic/[token]/page.tsx
+- lib/i18n.ts
+- lib/pays.ts
+- lib/professions.ts
+
+## Fichiers nouveaux
+- 84_cabinet_os.sql
+- 85_cabinet_os_lot2.sql
+- 86_cabinet_inbox.sql
+- app/api/cabinet/repondre/route.ts
+- app/cabinet/assistant/page.tsx
+- app/cabinet/cab.css
+- app/cabinet/calendrier/page.tsx
+- app/cabinet/catalogue/page.tsx
+- app/cabinet/ciblage/page.tsx
+- app/cabinet/clients/page.tsx
+- app/cabinet/diagnostic/page.tsx
+- app/cabinet/equipe/page.tsx
+- app/cabinet/fiche.tsx
+- app/cabinet/flag.tsx
+- app/cabinet/inbox/page.tsx
+- app/cabinet/layout.tsx
+- app/cabinet/marketing/page.tsx
+- app/cabinet/multi-drop.tsx
+- app/cabinet/page.tsx
+- app/cabinet/pipeline/page.tsx
+- app/cabinet/prospects/page.tsx
+- app/cabinet/rapport-view.tsx
+- app/cabinet/rapports/page.tsx
+- app/cabinet/sessions/page.tsx
+- app/cabinet/shell.tsx
+- app/cabinet/soon.tsx
+- app/cabinet/validation/page.tsx
+- lib/cabinet-os/demo.ts
+- lib/cabinet-os/flags.ts
+- lib/cabinet-os/helpers.ts
+- lib/cabinet-os/rapport.ts
+- lib/cabinet-os/store.tsx
+- lib/cabinet-os/types.ts
+- lib/cabinet-os/ui.tsx
+
+## Ce que changent les fichiers modifies (hors /cabinet)
+- app/dashboard/page.tsx : bouton "PiloBrain Cabinet" dans l'en-tete.
+- app/diagnostic/[token]/page.tsx, lib/i18n.ts : formulaire public avec "defi majeur" (4 choix + Autre) et "de quoi avez-vous besoin ?".
+- app/api/outreach/send/route.ts : option `relance_diagnostic` (reservee a un utilisateur connecte du meme cabinet).
+- app/api/strategie/generer/route.ts : historique des sessions ajoute au texte envoye a l'IA (sans effet si la table est absente).
+- lib/pays.ts : 27 pays en plus (les 19 existants inchanges ; KW, BH, OM en zone Golfe). lib/professions.ts : postes en plus pour le cabinet de formation. Visibles aussi dans le dashboard classique.
+- README.md : section Cabinet OS.

@@ -9,21 +9,21 @@ import { LogoMark } from '@/lib/cabinet-os/ui'
 import { totalNonLus } from '@/lib/cabinet-os/helpers'
 
 const NAV = [
-  { href: '/cabinet', fr: 'Tableau de bord', en: 'Dashboard', ar: 'لوحة القيادة', icon: LayoutDashboard },
-  { href: '/cabinet/ciblage', fr: 'Ciblage', en: 'Targeting', ar: 'الاستهداف', icon: Target },
-  { href: '/cabinet/prospects', fr: 'Prospects', en: 'Prospects', ar: 'العملاء المحتملون', icon: Users },
-  { href: '/cabinet/pipeline', fr: 'Pipeline', en: 'Pipeline', ar: 'مسار المبيعات', icon: Columns3 },
-  { href: '/cabinet/diagnostic', fr: 'Diagnostic', en: 'Diagnostic', ar: 'التشخيص', icon: Send },
-  { href: '/cabinet/validation', fr: 'Validation', en: 'Validation', ar: 'الاعتماد', icon: CheckCircle2 },
-  { href: '/cabinet/catalogue', fr: 'Catalogue', en: 'Catalogue', ar: 'الكتالوج', icon: BookOpen },
-  { href: '/cabinet/sessions', fr: 'Sessions', en: 'Sessions', ar: 'الجلسات', icon: GraduationCap },
-  { href: '/cabinet/calendrier', fr: 'Calendrier', en: 'Calendar', ar: 'التقويم', icon: CalendarDays },
-  { href: '/cabinet/clients', fr: 'Clients & apprenants', en: 'Clients & learners', ar: 'العملاء والمتدرّبون', icon: Contact },
-  { href: '/cabinet/inbox', fr: 'Boîte de réception', en: 'Inbox', ar: 'صندوق الوارد', icon: Inbox },
-  { href: '/cabinet/assistant', fr: 'Assistant IA', en: 'AI Assistant', ar: 'المساعد الذكي', icon: Bot },
-  { href: '/cabinet/marketing', fr: 'Marketing / Sales / Stratégie', en: 'Marketing / Sales / Strategy', ar: 'التسويق / المبيعات / الاستراتيجية', icon: Megaphone },
-  { href: '/cabinet/rapports', fr: 'Rapports', en: 'Reports', ar: 'التقارير', icon: BarChart3 },
-  { href: '/cabinet/equipe', fr: 'Équipe & Paramètres', en: 'Team & Settings', ar: 'الفريق والإعدادات', icon: UsersRound },
+  { href: '/cabinet', fr: 'Tableau de bord', en: 'Dashboard', icon: LayoutDashboard },
+  { href: '/cabinet/ciblage', fr: 'Ciblage', en: 'Targeting', icon: Target },
+  { href: '/cabinet/prospects', fr: 'Prospects', en: 'Prospects', icon: Users },
+  { href: '/cabinet/pipeline', fr: 'Pipeline', en: 'Pipeline', icon: Columns3 },
+  { href: '/cabinet/diagnostic', fr: 'Diagnostic', en: 'Diagnostic', icon: Send },
+  { href: '/cabinet/validation', fr: 'Validation', en: 'Validation', icon: CheckCircle2 },
+  { href: '/cabinet/catalogue', fr: 'Catalogue', en: 'Catalogue', icon: BookOpen },
+  { href: '/cabinet/sessions', fr: 'Sessions', en: 'Sessions', icon: GraduationCap },
+  { href: '/cabinet/calendrier', fr: 'Calendrier', en: 'Calendar', icon: CalendarDays },
+  { href: '/cabinet/clients', fr: 'Clients & apprenants', en: 'Clients & learners', icon: Contact },
+  { href: '/cabinet/inbox', fr: 'Boîte de réception', en: 'Inbox', icon: Inbox },
+  { href: '/cabinet/assistant', fr: 'Assistant IA', en: 'AI Assistant', icon: Bot },
+  { href: '/cabinet/marketing', fr: 'Marketing / Sales / Stratégie', en: 'Marketing / Sales / Strategy', icon: Megaphone },
+  { href: '/cabinet/rapports', fr: 'Rapports', en: 'Reports', icon: BarChart3 },
+  { href: '/cabinet/equipe', fr: 'Équipe & Paramètres', en: 'Team & Settings', icon: UsersRound },
 ]
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -66,14 +66,14 @@ function Frame({ children }: { children: ReactNode }) {
               return (
                 <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={`cab-nav ${active(n.href) ? 'active' : ''}`}>
                   <Icon size={18} />
-                  <span>{tr(n.fr, n.en, n.ar)}</span>
+                  <span>{tr(n.fr, n.en)}</span>
                   {n.href === '/cabinet/inbox' && unread > 0 && <span className="cab-nb">{unread}</span>}
                 </Link>
               )
             })}
           </nav>
           <div className="p-4 text-center" style={{ color: '#C9D6EA', fontSize: 9.5, letterSpacing: '.16em' }}>
-            <div style={{ color: '#E3C275', fontSize: 13 }}>{tr('TUNISIE · MAGHREB', 'TUNISIA · MAGHREB', 'تونس · المغرب العربي')}</div>
+            <div style={{ color: '#E3C275', fontSize: 13 }}>TUNISIE · MAGHREB</div>
             {tr('FORMATION · CONSEIL · COACHING', 'TRAINING · CONSULTING · COACHING')}
           </div>
         </aside>
@@ -114,7 +114,7 @@ function Frame({ children }: { children: ReactNode }) {
               <div className="w-[34px] h-[34px] rounded-full flex items-center justify-center font-bold text-[12px]" style={{ background: '#C9A24B' }}>{(me?.name ?? clientName).slice(0, 2).toUpperCase()}</div>
               <div className="hidden md:block leading-tight">
                 <div className="text-[13px] font-semibold">{me?.name ?? clientName}</div>
-                <div className="text-[11px]" style={{ color: '#A9BAD3' }}>{me?.role === 'proprietaire' ? tr('Directeur du cabinet', 'Cabinet director', 'مدير المكتب') : me?.role === 'directeur_commercial' ? tr('Directeur commercial', 'Sales director', 'المدير التجاري') : me?.role === 'admin' ? 'Admin' : me ? tr('Commercial', 'Sales rep', 'مندوب مبيعات') : ''}</div>
+                <div className="text-[11px]" style={{ color: '#A9BAD3' }}>{me?.role === 'proprietaire' ? tr('Directeur du cabinet', 'Cabinet director') : (me?.role ?? '')}</div>
               </div>
             </div>
           </header>

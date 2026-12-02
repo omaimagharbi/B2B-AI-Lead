@@ -35,12 +35,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'target_id manquant' }, { status: 400 })
     }
 
-    // Securite : seul un utilisateur connecte peut declencher un envoi, et uniquement pour une cible de son cabinet.
-    const auth = await authentifierClientUser(req)
-    if (auth.erreur) {
-      return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
-    }
-
     const { data: target, error: targetError } = await supabaseAdmin
       .from('targets')
       .select(
@@ -49,8 +43,7 @@ export async function POST(req: NextRequest) {
       .eq('id', target_id)
       .single()
 
-    // Cible d'un autre cabinet : meme reponse qu'une cible inexistante (on ne revele pas son existence)
-    if (targetError || !target || target.client_id !== auth.clientId) {
+    if (targetError || !target) {
       return NextResponse.json({ error: 'Cible introuvable' }, { status: 404 })
     }
 
@@ -59,10 +52,20 @@ export async function POST(req: NextRequest) {
     }
 
     // Cabinet OS : envoi d'un diagnostic a un prospect DEJA en discussion (statut 'contacte').
-    // Cette option ne concerne que le diagnostic ; l'envoi classique (cibles 'nouveau') garde son comportement.
+    // Ce chemin exige un utilisateur connecte du meme cabinet que la cible et ne concerne que le
+    // diagnostic ; l'envoi classique (cibles 'nouveau') garde exactement son comportement.
     const relance = relance_diagnostic === true
-    if (relance && typeEnvoi !== 'diagnostic') {
-      return NextResponse.json({ error: 'Cette option ne concerne que le diagnostic' }, { status: 400 })
+    if (relance) {
+      if (typeEnvoi !== 'diagnostic') {
+        return NextResponse.json({ error: 'Cette option ne concerne que le diagnostic' }, { status: 400 })
+      }
+      const auth = await authentifierClientUser(req)
+      if (auth.erreur) {
+        return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
+      }
+      if (auth.clientId !== target.client_id) {
+        return NextResponse.json({ error: 'Acces refuse' }, { status: 403 })
+      }
     }
 
     if (target.statut !== 'nouveau' && !relance) {

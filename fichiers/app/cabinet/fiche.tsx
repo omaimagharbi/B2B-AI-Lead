@@ -1,16 +1,15 @@
 'use client'
 
-import { locale } from '@/lib/cabinet-os/helpers'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useCab } from '@/lib/cabinet-os/store'
 import { descriptionEtape } from '@/lib/vocabulaire'
 import { Avatar, Badge, Btn, Hot, Modal } from '@/lib/cabinet-os/ui'
-import { STAGE_WEIGHT, srcLabel, chaleur, origine } from '@/lib/cabinet-os/helpers'
+import { STAGE_WEIGHT, SOURCE_LABEL, chaleur, origine } from '@/lib/cabinet-os/helpers'
 
 // Fiche complete d'un prospect : coordonnees, etape (deplacement manuel), chaleur et ses facteurs, signal IA, parcours, notes
 export default function Fiche({ id, onClose }: { id: string; onClose: () => void }) {
-  const { data, etapes, moveStage, updateProspect, hasVise, addNote, tr, lang } = useCab()
+  const { data, etapes, moveStage, addNote, tr, lang } = useCab()
   const [note, setNote] = useState('')
   const p = data.prospects.find((x) => x.id === id)
   if (!p) return null
@@ -31,9 +30,9 @@ export default function Fiche({ id, onClose }: { id: string; onClose: () => void
         ? tr('Intérêt réel mais pas encore décidé : envoyez le diagnostic puis relancez sous 48 h.', 'Real interest but undecided: send the diagnostic then follow up within 48 h.')
         : tr('Peu d’engagement pour l’instant : gardez en veille et relancez avec un contenu utile.', 'Low engagement so far: keep warm and follow up with useful content.'))
   const parcours: [string, string][] = [
-    [tr('Cible ajoutée', 'Target added'), p.created_at ? new Date(p.created_at).toLocaleDateString(locale(lang)) : ''],
-    ...(p.derniere_relance_at ? ([[tr('Dernière relance', 'Last follow-up'), new Date(p.derniere_relance_at).toLocaleDateString(locale(lang))]] as [string, string][]) : []),
-    ...msgs.slice(0, 3).map((m) => [`${tr('Message reçu', 'Message received')} · ${m.canal ?? ''}`, new Date(m.created_at).toLocaleDateString(locale(lang))] as [string, string]),
+    [tr('Cible ajoutée', 'Target added'), p.created_at ? new Date(p.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR') : ''],
+    ...(p.derniere_relance_at ? ([[tr('Dernière relance', 'Last follow-up'), new Date(p.derniere_relance_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR')]] as [string, string][]) : []),
+    ...msgs.slice(0, 3).map((m) => [`${tr('Message reçu', 'Message received')} · ${m.canal ?? ''}`, new Date(m.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR')] as [string, string]),
   ]
   return (
     <Modal title={tr('Fiche du prospect', 'Prospect file')} onClose={onClose} wide>
@@ -46,7 +45,7 @@ export default function Fiche({ id, onClose }: { id: string; onClose: () => void
       </div>
       <div className="flex flex-wrap gap-2 mb-4">
         <Hot p={p} />
-        <Badge color={o.type === 'outbound' ? '#2563EB' : '#16A34A'}>{o.type === 'outbound' ? tr('↗ Outbound', '↗ Outbound', '↗ صادر') : tr('↙ Inbound', '↙ Inbound', '↙ وارد')}{o.source ? ` · ${srcLabel(o.source, lang)}` : ''}</Badge>
+        <Badge color={o.type === 'outbound' ? '#2563EB' : '#16A34A'}>{o.type === 'outbound' ? '↗ Outbound' : '↙ Inbound'}{o.source ? ` · ${SOURCE_LABEL[o.source] ?? o.source}` : ''}</Badge>
         {p.segment_urgence && <Badge color="#B45309">{p.segment_urgence}</Badge>}
         {p.segment_categorie && <Badge color="#64748B">{p.segment_categorie}</Badge>}
       </div>
@@ -56,14 +55,6 @@ export default function Fiche({ id, onClose }: { id: string; onClose: () => void
           <div>📞 {p.telephone ?? '—'}</div>
           <div>✉️ {p.email ?? '—'}</div>
           <div>🌍 {p.country ?? '—'}</div>
-        </div>
-        <div className="mb-3" style={{ display: hasVise ? 'block' : 'none' }}>
-          <div className="font-semibold mb-1">{tr('Service visé', 'Target service', 'الخدمة المستهدفة')}</div>
-          <select className="cab-select" value={p.offre_visee ?? ''} onChange={(e) => updateProspect(p.id, { offre_visee: e.target.value || null })}>
-            <option value="">—</option>
-            {data.offres.map((o) => <option key={o.id} value={o.nom}>{o.nom}</option>)}
-            {p.offre_visee && !data.offres.some((o) => o.nom === p.offre_visee) && <option value={p.offre_visee}>{p.offre_visee}</option>}
-          </select>
         </div>
         <div className="cab-card cab-card-pad text-[13px]">
           <div className="font-semibold mb-1">{tr('Étape (déplacement manuel)', 'Stage (manual move)')}</div>
@@ -75,7 +66,7 @@ export default function Fiche({ id, onClose }: { id: string; onClose: () => void
         </div>
       </div>
       <div className="cab-card cab-card-pad mb-4">
-        <div className="font-semibold mb-2">🔥 {tr(`Pourquoi ${score}/100 ?`, `Why ${score}/100?`, `لماذا ${score}/100؟`)}</div>
+        <div className="font-semibold mb-2">🔥 {tr(`Pourquoi ${score}/100 ?`, `Why ${score}/100?`)}</div>
         {facteurs.map(([l, v]) => (
           <div key={l} className="mb-2">
             <div className="flex justify-between text-[12.5px]"><span>{l}</span><b>{Math.round(v)} %</b></div>

@@ -1,9 +1,5 @@
 'use client'
 
-import { SERVICE_TYPES } from '@/lib/cabinet-os/types'
-import { lib } from '@/lib/cabinet-os/helpers'
-import { canalNom } from '@/lib/cabinet-os/helpers'
-
 import { useMemo, useState } from 'react'
 import { useCab } from '@/lib/cabinet-os/store'
 import { Avatar, Badge, Btn, Card, Empty, Hot, Modal, PageHead } from '@/lib/cabinet-os/ui'
@@ -45,7 +41,7 @@ function FormPreview({ particulier }: { particulier: boolean }) {
 }
 
 export default function Page() {
-  const { data, mode, tr, lang, api, notify, reload, etapes } = useCab()
+  const { data, mode, tr, api, notify, reload, etapes } = useCab()
   const [canaux, setCanaux] = useState<Record<string, Canal>>({})
   const [prep, setPrep] = useState<Record<string, Prepare>>({})
   const [open, setOpen] = useState<string | null>(null)
@@ -94,7 +90,7 @@ export default function Page() {
       }
       const r = await api('/api/outreach/send', { target_id: p.id, type_envoi: 'diagnostic', canal_force: pr.canal, relance_diagnostic: true, diagnostic_id_existant: pr.diagnosticId, message_final: pr.message })
       if (!r.ok) return notify(r.json.error ?? tr('Envoi impossible', 'Could not send'), 'err')
-      notify(pr.canal === 'linkedin' || pr.canal === 'facebook' ? tr('Texte copié : collez-le dans la conversation.', 'Text copied: paste it into the conversation.') : tr(`Diagnostic envoyé à ${p.nom}`, `Diagnostic sent to ${p.nom}`, `تم إرسال التشخيص إلى ${p.nom}`))
+      notify(pr.canal === 'linkedin' || pr.canal === 'facebook' ? tr('Texte copié : collez-le dans la conversation.', 'Text copied: paste it into the conversation.') : tr(`Diagnostic envoyé à ${p.nom}`, `Diagnostic sent to ${p.nom}`))
       setPrep((x) => { const n = { ...x }; delete n[p.id]; return n })
       setOpen(null)
       await reload()
@@ -106,22 +102,21 @@ export default function Page() {
   const cur = open ? data.prospects.find((p) => p.id === open) : null
   return (
     <>
-      <PageHead title={tr('Diagnostic', 'Diagnostic', 'التشخيص')} sub={tr('Prospects engagés dans une discussion : vérifiez le contenu, puis envoyez-leur le diagnostic sur le canal de votre choix.', 'Prospects in a discussion: check the content, then send them the diagnostic on the channel of your choice.')} />
+      <PageHead title="Diagnostic" sub={tr('Prospects engagés dans une discussion : vérifiez le contenu, puis envoyez-leur le diagnostic sur le canal de votre choix.', 'Prospects in a discussion: check the content, then send them the diagnostic on the channel of your choice.')} />
       <Card pad={false}>
         {lignes.length === 0 ? (
           <Empty title={tr('Aucun prospect à qui envoyer un diagnostic', 'No prospect to send a diagnostic to')} sub={tr('Faites avancer des prospects à l’étape « Discussion engagée », « Qualifié » ou « Rendez-vous planifié » dans le pipeline.', 'Move prospects to “Discussion”, “Qualified” or “Meeting scheduled” in the pipeline.')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="cab-table">
-              <thead><tr><th>{tr('Prospect', 'Prospect')}</th><th>{tr('Service visé', 'Target service', 'الخدمة المستهدفة')}</th><th>{tr('Étape', 'Stage')}</th><th>{tr('Chaleur', 'Heat')}</th><th>{tr('Contenu à envoyer', 'Content to send')}</th><th>{tr('Diagnostic', 'Diagnostic')}</th><th>{tr('Envoyer via', 'Send via')}</th><th /></tr></thead>
+              <thead><tr><th>{tr('Prospect', 'Prospect')}</th><th>{tr('Étape', 'Stage')}</th><th>{tr('Chaleur', 'Heat')}</th><th>{tr('Contenu à envoyer', 'Content to send')}</th><th>{tr('Diagnostic', 'Diagnostic')}</th><th>{tr('Envoyer via', 'Send via')}</th><th /></tr></thead>
               <tbody>
                 {lignes.map((p) => {
                   const d = diagDe(p.id)
                   const pr = prep[p.id]
                   return (
                     <tr key={p.id}>
-                      <td><div className="flex items-center gap-2"><Avatar name={p.nom} size={30} /><div><b>{p.nom}</b><div className="text-[11.5px] t-muted">{[/^budget/i.test(p.poste_ou_budget ?? '') ? null : p.poste_ou_budget, p.entreprise_ou_objectif].filter(Boolean).join(' · ')}</div></div></div></td>
-                      <td className="text-[13px]">{(() => { const o = data.offres.find((x) => x.nom === p.offre_visee); const t = o ? SERVICE_TYPES.find((x) => x.v === o.type_service) : null; return p.offre_visee ? (t ? `${lib(t, lang)} · ${p.offre_visee}` : p.offre_visee) : '—' })()}</td>
+                      <td><div className="flex items-center gap-2"><Avatar name={p.nom} size={30} /><div><b>{p.nom}</b><div className="text-[11.5px] t-muted">{p.entreprise_ou_objectif}</div></div></div></td>
                       <td><Badge color="#2563EB">{etapes.find((e) => e.etape === p.etape_pipeline)?.label ?? p.etape_pipeline}</Badge></td>
                       <td><Hot p={p} /></td>
                       <td>
@@ -131,7 +126,7 @@ export default function Page() {
                       <td>{d ? <Badge color="#7C3AED">{tr('Envoyé, en attente de réponse', 'Sent, awaiting reply')}</Badge> : <Badge color="#B45309">{tr('À envoyer', 'To send')}</Badge>}</td>
                       <td>
                         <select className="cab-select" style={{ minWidth: 150, padding: '5px 8px' }} value={canalDe(p)} onChange={(e) => { setCanaux({ ...canaux, [p.id]: e.target.value as Canal }); setPrep((x) => { const n = { ...x }; delete n[p.id]; return n }) }}>
-                          {CANAUX.map((c) => <option key={c.v} value={c.v}>{canalNom(c, lang)}</option>)}
+                          {CANAUX.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}
                         </select>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
@@ -148,7 +143,7 @@ export default function Page() {
       <div className="text-[12px] t-muted mt-3">{tr('WhatsApp et e-mail partent automatiquement. LinkedIn et Facebook ne peuvent pas être automatisés : le texte est copié pour que vous le colliez vous-même.', 'WhatsApp and email are sent automatically. LinkedIn and Facebook cannot be automated: the text is copied for you to paste yourself.')}</div>
       {cur && prep[cur.id] && (
         <Modal title={tr('📋 Vérifier avant envoi', '📋 Check before sending')} onClose={() => setOpen(null)} wide>
-          <div className="text-[13px] t-muted mb-2">{tr(`Ce texte sera envoyé par ${prep[cur.id].canal} à ${cur.nom}. Relisez-le (et modifiez-le si besoin) avant de confirmer.`, `This text will be sent via ${prep[cur.id].canal} to ${cur.nom}. Read it (and edit if needed) before confirming.`, `سيُرسَل هذا النص عبر ${prep[cur.id].canal} إلى ${cur.nom}. راجعوه (وعدّلوه عند الحاجة) قبل التأكيد.`)}</div>
+          <div className="text-[13px] t-muted mb-2">{tr(`Ce texte sera envoyé par ${prep[cur.id].canal} à ${cur.nom}. Relisez-le (et modifiez-le si besoin) avant de confirmer.`, `This text will be sent via ${prep[cur.id].canal} to ${cur.nom}. Read it (and edit if needed) before confirming.`)}</div>
           <textarea className="cab-textarea" style={{ minHeight: 150 }} value={prep[cur.id].message} onChange={(e) => setPrep((x) => ({ ...x, [cur.id]: { ...x[cur.id], message: e.target.value, verifie: false } }))} />
           {(prep[cur.id].canal === 'linkedin' || prep[cur.id].canal === 'facebook') && <div className="text-[12px] t-muted mt-1.5">{tr('Ce canal n’est pas automatisé : le texte sera copié, collez-le dans la conversation.', 'This channel is not automated: the text will be copied, paste it into the conversation.')}</div>}
           <div className="font-semibold text-[13.5px] mt-4 mb-2">{tr('Ce que verra le prospect', 'What the prospect will see')}</div>

@@ -49,7 +49,7 @@ export function PageHead({ title, sub, right }: { title: string; sub?: string; r
     </div>
   )
 }
-export function Kpi({ icon, color, label, value, sub }: { icon: ReactNode; color: string; label: string; value: ReactNode; sub?: ReactNode }) {
+export function Kpi({ icon, color, label, value, sub }: { icon: ReactNode; color: string; label: string; value: ReactNode; sub?: string }) {
   return (
     <Card>
       <div className="flex items-center gap-3">
@@ -62,10 +62,6 @@ export function Kpi({ icon, color, label, value, sub }: { icon: ReactNode; color
       </div>
     </Card>
   )
-}
-// Evolution « ↑ 14 % vs mois dernier » (vert si hausse, rouge si baisse)
-export function Trend({ pct, label }: { pct: number; label: string }) {
-  return <span className="text-[12px] font-semibold" style={{ color: pct >= 0 ? '#16A34A' : '#DC2626' }}>{pct >= 0 ? '↑' : '↓'} {Math.abs(pct)} % {label}</span>
 }
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {

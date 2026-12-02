@@ -118,36 +118,3 @@
 .cab-op { border-radius: 12px; padding: 14px; border: 1px solid; }
 .cab-rg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 700px) { .cab-rg2, .cab-rs { grid-template-columns: 1fr; } }
-
-/* Menu de gauche (lot 14) : plus de barre de defilement haut/bas, toutes les categories restent visibles en bloc
-   quelle que soit la hauteur de l'ecran (les entrees se resserrent au lieu de defiler). */
-@media (min-width: 1025px) {
-  .cab-sidebar { overflow: hidden !important; scrollbar-width: none; }
-  .cab-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
-  .cab-sidebar > nav { flex: 1 1 0; min-height: 0; }
-  .cab-sidebar > nav > .cab-nav { flex: 1 1 0; min-height: 0; max-height: 44px; padding-top: 0 !important; padding-bottom: 0 !important; }
-}
-@media (min-width: 1025px) and (max-height: 760px) {
-  .cab-sidebar > div:first-child { padding-top: 12px !important; padding-bottom: 8px !important; }
-}
-@media (min-width: 1025px) and (max-height: 620px) {
-  .cab-nav { font-size: 12.5px; }
-  .cab-nav svg { width: 16px; height: 16px; }
-}
-
-/* En-tete et menu : le theme du site redefinit la classe text-white en sombre quand le theme clair est actif.
-   Dans l'espace cabinet le blanc doit rester blanc (menu, en-tete, pastilles). */
-.cab .text-white { color: #fff !important; }
-
-/* Assistant IA : conversation + panneau « Ce que je peux faire » */
-.cab-asst-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 330px; align-items: start; }
-@media (max-width: 1100px) { .cab-asst-grid { grid-template-columns: 1fr; } }
-.cab-asst-panel { max-height: calc(100vh - 260px); min-height: 300px; overflow-y: auto; padding-inline-end: 4px; }
-.cab-asst-item { display: block; width: 100%; text-align: start; font-size: 13px; padding: 9px 12px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--card, #fff); color: inherit; cursor: pointer; }
-.cab-asst-item:hover { border-color: #C9A24B; background: var(--soft); }
-.cab-asst-item:disabled { opacity: .55; cursor: default; }
-
-/* Tableau de bord : vignette des services phares et puces de l'assistant */
-.cab-svc-tile { height: 74px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; color: #fff; font-weight: 700; font-size: 17px; line-height: 1.1; word-break: break-word; }
-.cab-ai-chip { font-size: 12.5px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
-.cab-ai-chip:hover { background: rgba(255,255,255,.16); }

@@ -6,13 +6,11 @@ import { supabase } from '@/lib/supabase'
 import { traduire } from '@/lib/i18n'
 import { PAYS_DISPONIBLES } from '@/lib/pays'
 import { SECTEURS_DISPONIBLES } from '@/lib/secteurs'
-import { AR_SECTEURS } from '@/lib/cabinet-os/ar'
 import { PROFILS_PARTICULIER, professionsDisponibles } from '@/lib/professions'
 import { useCab } from '@/lib/cabinet-os/store'
 import { Card, PageHead } from '@/lib/cabinet-os/ui'
 import Flag from '../flag'
 import MultiDrop from '../multi-drop'
-import Signaux from './signaux'
 
 type Res = { erreur?: string; info?: string; pays?: string; source?: string; nouveaux_ajoutes?: number; profils_trouves?: number }
 
@@ -90,7 +88,7 @@ export default function Page() {
         {entreprise ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>{label(T('secteur'))}<select className="cab-select" value={c.secteur_activite} onChange={(e) => maj({ secteur_activite: e.target.value })}><option value="">{T('indifferent')}</option>{SECTEURS_DISPONIBLES.map((s) => <option key={s} value={s}>{lang === 'ar' ? (AR_SECTEURS[s] ?? s) : s}</option>)}</select></div>
+              <div>{label(T('secteur'))}<select className="cab-select" value={c.secteur_activite} onChange={(e) => maj({ secteur_activite: e.target.value })}><option value="">{T('indifferent')}</option>{SECTEURS_DISPONIBLES.map((s) => <option key={s} value={s}>{s}</option>)}</select></div>
               <div>{label(T('taille'))}<select className="cab-select" value={c.taille_entreprise} onChange={(e) => maj({ taille_entreprise: e.target.value })}><option value="indifferent">{T('indifferent')}</option><option value="startup">{T('startup_option')}</option><option value="pme">{T('pme_option')}</option><option value="grande_entreprise">{T('grande_entreprise_option')}</option></select></div>
             </div>
             <div>
@@ -124,7 +122,10 @@ export default function Page() {
           )}
         </div>
 
-        <Signaux />
+        <Card>
+          <div className="font-semibold mb-1">📡 {tr('Détection des signaux sur les réseaux sociaux', 'Social signal detection')} <span className="cab-badge" style={{ background: '#F59E0B22', color: '#B45309' }}>{tr('À venir', 'Coming soon')}</span></div>
+          <div className="text-[13px] t-muted">{tr('Repérer les personnes dont le besoin correspond à votre catalogue, ou qui interagissent avec vos pages (likes, commentaires, messages). Cette fonction n’existe pas encore : elle dépend des API LinkedIn et Facebook, qui limitent l’accès à ces données.', 'Spot people whose need matches your catalogue, or who interact with your pages (likes, comments, messages). This does not exist yet: it depends on the LinkedIn and Facebook APIs, which restrict access to this data.')}</div>
+        </Card>
       </div>
     </>
   )

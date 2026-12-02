@@ -25,9 +25,6 @@ export type Prospect = {
   source_scraping?: string | null
   origine_type?: 'outbound' | 'inbound' | null
   origine_source?: string | null
-  offre_visee?: string | null
-  secteur?: string | null
-  budget_tnd?: number | null
 }
 
 export type Offre = {
@@ -101,45 +98,6 @@ export type Session = {
   resultat: string | null
 }
 
-export type ResultatApprenant = 'en_cours' | 'reussi' | 'a_repasser' | 'abandon'
-export type PaiementApprenant = 'paye' | 'partiel' | 'en_attente'
-export type Apprenant = {
-  id: string
-  target_id: string | null
-  session_id: string | null
-  offre_id: string | null
-  nom: string
-  email: string | null
-  telephone: string | null
-  organisation: string | null
-  service: string | null
-  groupe: string | null
-  progression: number
-  presence: number
-  resultat: ResultatApprenant
-  paiement: PaiementApprenant
-  montant: number | null
-  attestation_date: string | null
-  created_at?: string
-}
-
-export type Reseau = 'linkedin' | 'facebook' | 'instagram' | 'x' | 'autre'
-export type TypeSignal = 'reaction' | 'commentaire' | 'message' | 'visite' | 'partage' | 'abonne' | 'besoin' | 'autre'
-export type Signal = {
-  id: string
-  reseau: Reseau
-  type_signal: TypeSignal
-  auteur_nom: string
-  profil_url: string | null
-  extrait: string | null
-  service: string | null
-  compatibilite: number | null
-  analyse: string | null
-  statut: 'nouveau' | 'converti' | 'ignore'
-  saisie: 'manuel' | 'meta' | 'externe'
-  created_at: string
-}
-
 export type Canal = 'whatsapp' | 'email' | 'linkedin' | 'facebook' | 'sms'
 export const CANAUX: { v: Canal; l: string; color: string; auto: boolean }[] = [
   { v: 'whatsapp', l: 'WhatsApp', color: '#22C55E', auto: true },
@@ -175,10 +133,6 @@ export type Data = {
   diagnostics: Diag[]
   sessions: Session[]
   sessionsOk: boolean // false tant que la migration 85 n'est pas executee
-  apprenants: Apprenant[]
-  apprenantsOk: boolean // false tant que la migration 87 n'est pas executee
-  signaux: Signal[]
-  signauxOk: boolean // false tant que la migration 88 n'est pas executee
   inbox: ConvMsg[]
   stats: Record<Canal, CanalStat>
   inboxOk: boolean // false tant que la migration 86 n'est pas executee
@@ -186,23 +140,23 @@ export type Data = {
   diagValides: number
 }
 
-export const EMPTY_DATA: Data = { prospects: [], offres: [], events: [], messages: [], notes: {}, diagnostics: [], sessions: [], sessionsOk: true, apprenants: [], apprenantsOk: true, signaux: [], signauxOk: true, inbox: [], stats: { whatsapp: { recus: 0, nonLus: 0 }, email: { recus: 0, nonLus: 0 }, linkedin: { recus: 0, nonLus: 0 }, facebook: { recus: 0, nonLus: 0 }, sms: { recus: 0, nonLus: 0 } }, inboxOk: true, diagEnAttente: 0, diagValides: 0 }
+export const EMPTY_DATA: Data = { prospects: [], offres: [], events: [], messages: [], notes: {}, diagnostics: [], sessions: [], sessionsOk: true, inbox: [], stats: { whatsapp: { recus: 0, nonLus: 0 }, email: { recus: 0, nonLus: 0 }, linkedin: { recus: 0, nonLus: 0 }, facebook: { recus: 0, nonLus: 0 }, sms: { recus: 0, nonLus: 0 } }, inboxOk: true, diagEnAttente: 0, diagValides: 0 }
 
-export const SERVICE_TYPES: { v: ServiceType; fr: string; en: string; ar: string; color: string; grad: string }[] = [
-  { v: 'formation', fr: 'Formation', en: 'Training', ar: 'تكوين', color: '#1F6F78', grad: 'linear-gradient(135deg,#1F6F78,#0B2447)' },
-  { v: 'coaching', fr: 'Coaching', en: 'Coaching', ar: 'تدريب فردي (كوتشينغ)', color: '#0891B2', grad: 'linear-gradient(135deg,#0891B2,#1F6F78)' },
-  { v: 'accompagnement', fr: 'Accompagnement', en: 'Support', ar: 'مرافقة', color: '#C9A24B', grad: 'linear-gradient(135deg,#C9A24B,#8A6A1F)' },
-  { v: 'conseil', fr: 'Conseil / Consulting', en: 'Consulting', ar: 'استشارة', color: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED,#0B2447)' },
-  { v: 'autre', fr: 'Autre', en: 'Other', ar: 'أخرى', color: '#64748B', grad: 'linear-gradient(135deg,#64748B,#0B2447)' },
+export const SERVICE_TYPES: { v: ServiceType; fr: string; en: string; color: string; grad: string }[] = [
+  { v: 'formation', fr: 'Formation', en: 'Training', color: '#1F6F78', grad: 'linear-gradient(135deg,#1F6F78,#0B2447)' },
+  { v: 'coaching', fr: 'Coaching', en: 'Coaching', color: '#0891B2', grad: 'linear-gradient(135deg,#0891B2,#1F6F78)' },
+  { v: 'accompagnement', fr: 'Accompagnement', en: 'Support', color: '#C9A24B', grad: 'linear-gradient(135deg,#C9A24B,#8A6A1F)' },
+  { v: 'conseil', fr: 'Conseil / Consulting', en: 'Consulting', color: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED,#0B2447)' },
+  { v: 'autre', fr: 'Autre', en: 'Other', color: '#64748B', grad: 'linear-gradient(135deg,#64748B,#0B2447)' },
 ]
 
-export const EV_TYPES: { v: EvType; fr: string; en: string; ar: string; color: string }[] = [
-  { v: 'rdv', fr: 'Rendez-vous', en: 'Meeting', ar: 'موعد', color: '#16A34A' },
-  { v: 'appel', fr: 'Appel', en: 'Call', ar: 'مكالمة', color: '#0891B2' },
-  { v: 'rapport', fr: 'Réunion rapport', en: 'Report meeting', ar: 'اجتماع التقرير', color: '#C9A24B' },
-  { v: 'session', fr: 'Session', en: 'Session', ar: 'جلسة', color: '#2563EB' },
-  { v: 'publication', fr: 'Publication', en: 'Post', ar: 'منشور', color: '#7C3AED' },
-  { v: 'evenement', fr: 'Événement', en: 'Event', ar: 'حدث', color: '#64748B' },
-  { v: 'appel_offre', fr: 'Appel d’offres', en: 'Tender', ar: 'طلب عروض (مناقصة)', color: '#EA580C' },
-  { v: 'autre', fr: 'Autre', en: 'Other', ar: 'أخرى', color: '#94A3B8' },
+export const EV_TYPES: { v: EvType; fr: string; en: string; color: string }[] = [
+  { v: 'rdv', fr: 'Rendez-vous', en: 'Meeting', color: '#16A34A' },
+  { v: 'appel', fr: 'Appel', en: 'Call', color: '#0891B2' },
+  { v: 'rapport', fr: 'Réunion rapport', en: 'Report meeting', color: '#C9A24B' },
+  { v: 'session', fr: 'Session', en: 'Session', color: '#2563EB' },
+  { v: 'publication', fr: 'Publication', en: 'Post', color: '#7C3AED' },
+  { v: 'evenement', fr: 'Événement', en: 'Event', color: '#64748B' },
+  { v: 'appel_offre', fr: 'Appel d’offres', en: 'Tender', color: '#EA580C' },
+  { v: 'autre', fr: 'Autre', en: 'Other', color: '#94A3B8' },
 ]

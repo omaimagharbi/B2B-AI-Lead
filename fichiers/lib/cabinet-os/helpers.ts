@@ -1,4 +1,3 @@
-import { AR_CANAUX, AR_SOURCES } from './ar'
 import type { CanalStat, Evt, Prospect } from './types'
 
 export const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?'
@@ -75,11 +74,3 @@ export const slotLabel = (s: string, loc = 'fr-FR') => `${new Date(s.split(' ')[
 
 export const totalNonLus = (stats: Record<string, CanalStat>) => Object.values(stats).reduce((a, s) => a + s.nonLus, 0)
 export const totalRecus = (stats: Record<string, CanalStat>) => Object.values(stats).reduce((a, s) => a + s.recus, 0)
-
-// Libelle d'un objet { fr, en, ar? } selon la langue (arabe : repli sur le francais si absent)
-export const lib = (o: { fr: string; en: string; ar?: string }, lang: string) => (lang === 'en' ? o.en : lang === 'ar' ? (o.ar ?? o.fr) : o.fr)
-// Locale pour les dates : chiffres latins pour l'arabe (ar-TN)
-export const locale = (lang: string) => (lang === 'en' ? 'en-GB' : lang === 'ar' ? 'ar-TN' : 'fr-FR')
-
-export const srcLabel = (s: string, lang: string) => (lang === 'ar' ? AR_SOURCES[s] : undefined) ?? SOURCE_LABEL[s] ?? s
-export const canalNom = (c: { v: string; l: string }, lang: string) => (lang === 'ar' ? AR_CANAUX[c.v] : undefined) ?? c.l

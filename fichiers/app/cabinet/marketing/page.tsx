@@ -1,6 +1,5 @@
 'use client'
 
-import { locale } from '@/lib/cabinet-os/helpers'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
@@ -147,7 +146,7 @@ export default function Page() {
   const sessionsProg = data.sessions.filter((s) => s.statut === 'programmee')
   const fill = sessionsPassees.length ? Math.round((sessionsPassees.reduce((a, s) => a + s.inscrits, 0) / Math.max(1, sessionsPassees.reduce((a, s) => a + s.places, 0))) * 100) : 0
   const badgeUrl = cl.token_badge_public ? `/api/marketing/badge?token=${cl.token_badge_public}` : null
-  const dateFr = useMemo(() => (iso: string) => new Date(iso).toLocaleString(locale(lang)), [lang])
+  const dateFr = useMemo(() => (iso: string) => new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR'), [lang])
 
   const aide = (txt: string) => <div className="text-[11.5px] t-muted mb-1">{txt}</div>
   const champ = (label: string, help: string | null, node: React.ReactNode) => <div><label className="cab-label">{label}</label>{help && aide(help)}{node}</div>
@@ -162,7 +161,7 @@ export default function Page() {
 
   return (
     <>
-      <PageHead title={tr('Marketing / Sales / Stratégie', 'Marketing / Sales / Strategy', 'التسويق / المبيعات / الاستراتيجية')} sub={tr('Données, stratégie commerciale et stratégie marketing, générées à partir de votre catalogue, de vos cibles et de vos sessions.', 'Data, sales strategy and marketing strategy, generated from your catalogue, targets and sessions.')} />
+      <PageHead title="Marketing / Sales / Stratégie" sub={tr('Données, stratégie commerciale et stratégie marketing, générées à partir de votre catalogue, de vos cibles et de vos sessions.', 'Data, sales strategy and marketing strategy, generated from your catalogue, targets and sessions.')} />
       <div className="flex flex-wrap gap-1 mb-4" style={{ borderBottom: '1px solid var(--border)' }}>
         {onglets.map(([k, l]) => <button key={k} onClick={() => setOnglet(k)} className="px-3.5 py-2.5 text-[14px]" style={{ borderBottom: `2px solid ${onglet === k ? '#15803D' : 'transparent'}`, color: onglet === k ? '#15803D' : 'var(--muted)', fontWeight: onglet === k ? 600 : 500 }}>{l}</button>)}
       </div>
@@ -171,9 +170,9 @@ export default function Page() {
         <div className="grid gap-4">
           <div className="text-[13px] t-muted">{lang === 'ar' ? T('sources_ia_intro') : tr('L’IA se base sur trois sources déjà remplies ailleurs dans la plateforme :', 'The AI relies on three sources already filled in elsewhere on the platform:')}</div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Card><div className="font-semibold">📚 {tr('Catalogue', 'Catalogue', 'الكتالوج')}</div><div className="text-[12.5px] t-muted my-1.5">{data.offres.length} {tr('services renseignés', 'services listed')}</div><Link href="/cabinet/catalogue" className="text-[12.5px]" style={{ color: 'var(--blue)' }}>{T('aller_au_catalogue')}</Link></Card>
+            <Card><div className="font-semibold">📚 Catalogue</div><div className="text-[12.5px] t-muted my-1.5">{data.offres.length} {tr('services renseignés', 'services listed')}</div><Link href="/cabinet/catalogue" className="text-[12.5px]" style={{ color: 'var(--blue)' }}>{T('aller_au_catalogue')}</Link></Card>
             <Card><div className="font-semibold">🎯 {T('historique_cibles')}</div><div className="text-[12.5px] t-muted my-1.5">{fm(data.prospects.length)} {tr('cibles au total', 'targets in total')}</div><Link href="/cabinet/prospects" className="text-[12.5px]" style={{ color: 'var(--blue)' }}>{T('aller_aux_cibles')}</Link></Card>
-            <Card><div className="font-semibold">🗓️ {tr('Sessions', 'Sessions', 'الجلسات')}</div><div className="text-[12.5px] t-muted my-1.5">{sessionsProg.length} {tr('programmées', 'scheduled')} · {sessionsPassees.length} {tr('passées', 'past')}{sessionsPassees.length ? ` · ${tr('remplissage moyen', 'avg fill')} ${fill} %` : ''}</div><Link href="/cabinet/sessions" className="text-[12.5px]" style={{ color: 'var(--blue)' }}>{tr('Aller aux sessions →', 'Go to sessions →')}</Link></Card>
+            <Card><div className="font-semibold">🗓️ Sessions</div><div className="text-[12.5px] t-muted my-1.5">{sessionsProg.length} {tr('programmées', 'scheduled')} · {sessionsPassees.length} {tr('passées', 'past')}{sessionsPassees.length ? ` · ${tr('remplissage moyen', 'avg fill')} ${fill} %` : ''}</div><Link href="/cabinet/sessions" className="text-[12.5px]" style={{ color: 'var(--blue)' }}>{tr('Aller aux sessions →', 'Go to sessions →')}</Link></Card>
           </div>
 
           <Card>

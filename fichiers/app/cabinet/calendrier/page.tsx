@@ -1,7 +1,5 @@
 'use client'
 
-import { locale } from '@/lib/cabinet-os/helpers'
-import { lib } from '@/lib/cabinet-os/helpers'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCab } from '@/lib/cabinet-os/store'
@@ -20,12 +18,12 @@ export default function Page() {
   const [day, setDay] = useState<string | null>(null)
   const [add, setAdd] = useState<string | null>(null)
   const [f, setF] = useState({ titre: '', type: 'rdv' as EvType, date: '', heure: '10:00', duree: '45', lieu: '', target_id: '' })
-  const loc = locale(lang)
+  const loc = lang === 'en' ? 'en-GB' : 'fr-FR'
   const todayK = dayKey(new Date())
   const evs = useMemo(() => data.events.filter((e) => !hidden.has(e.type)), [data.events, hidden])
   const on = (k: string) => evs.filter((e) => e.date_evenement === k)
   const color = (t: EvType) => EV_TYPES.find((x) => x.v === t)?.color ?? '#64748B'
-  const tl = (t: EvType) => { const x = EV_TYPES.find((y) => y.v === t); return x ? (lib(x, lang)) : t }
+  const tl = (t: EvType) => { const x = EV_TYPES.find((y) => y.v === t); return x ? (lang === 'en' ? x.en : x.fr) : t }
 
   const shift = (n: number) => setRef((r) => (view === 'week' ? new Date(r.getFullYear(), r.getMonth(), r.getDate() + 7 * n) : new Date(r.getFullYear(), r.getMonth() + n, 1)))
   const first = new Date(ref.getFullYear(), ref.getMonth(), 1)
@@ -65,7 +63,7 @@ export default function Page() {
     if (!f.titre.trim() || !add) return notify(tr('Donnez un titre.', 'Enter a title.'), 'err')
     const s = mins(f.heure), du = Number(f.duree) || 45
     const conflit = f.type !== 'publication' && data.events.find((x) => x.type !== 'publication' && x.date_evenement === f.date && x.heure_debut && s < mins(x.heure_debut) + (x.duree_minutes ?? 30) && mins(x.heure_debut) < s + du)
-    if (conflit) return notify(tr(`Conflit d’horaire avec « ${conflit.titre} ».`, `Time conflict with “${conflit.titre}”.`, `تعارض في الوقت مع «${conflit.titre}».`), 'err')
+    if (conflit) return notify(tr(`Conflit d’horaire avec « ${conflit.titre} ».`, `Time conflict with “${conflit.titre}”.`), 'err')
     const ok = await addEvent({ titre: f.titre.trim(), description: null, date_evenement: f.date, type: f.type, lien: null, heure_debut: f.heure, duree_minutes: du, lieu: f.lieu || null, target_id: f.target_id || null })
     if (ok) { setAdd(null); notify(tr('Événement ajouté', 'Event added')) }
   }
@@ -88,7 +86,7 @@ export default function Page() {
           </div>
           <div className="flex flex-wrap gap-1.5 mb-3">
             {EV_TYPES.slice(0, 5).map((t) => (
-              <button key={t.v} className="cab-chip" style={hidden.has(t.v) ? {} : { background: t.color, borderColor: t.color, color: '#fff' }} onClick={() => setHidden((h) => { const n = new Set(h); n.has(t.v) ? n.delete(t.v) : n.add(t.v); return n })}>{lib(t, lang)}</button>
+              <button key={t.v} className="cab-chip" style={hidden.has(t.v) ? {} : { background: t.color, borderColor: t.color, color: '#fff' }} onClick={() => setHidden((h) => { const n = new Set(h); n.has(t.v) ? n.delete(t.v) : n.add(t.v); return n })}>{lang === 'en' ? t.en : t.fr}</button>
             ))}
           </div>
           {view === 'month' && (
@@ -151,7 +149,7 @@ export default function Page() {
       {add && (
         <Modal title={tr('Ajouter un événement', 'Add an event')} onClose={() => setAdd(null)}>
           <div className="grid gap-3">
-            <Field label={tr('Type', 'Type')}><select className="cab-select" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as EvType })}>{EV_TYPES.map((t) => <option key={t.v} value={t.v}>{lib(t, lang)}</option>)}</select></Field>
+            <Field label={tr('Type', 'Type')}><select className="cab-select" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as EvType })}>{EV_TYPES.map((t) => <option key={t.v} value={t.v}>{lang === 'en' ? t.en : t.fr}</option>)}</select></Field>
             <Field label={tr('Prospect (optionnel)', 'Prospect (optional)')}><select className="cab-select" value={f.target_id} onChange={(e) => setF({ ...f, target_id: e.target.value })}><option value="">—</option>{data.prospects.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}</select></Field>
             <Field label={tr('Titre', 'Title')}><input className="cab-input" value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} /></Field>
             <div className="grid gap-3 sm:grid-cols-3">

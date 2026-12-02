@@ -15,7 +15,7 @@ export default function Page() {
   const known = new Set(etapes.map((e) => e.etape))
   return (
     <>
-      <PageHead title={tr('Pipeline', 'Pipeline', 'مسار المبيعات')} sub={tr('Cliquez sur un prospect pour ouvrir sa fiche. Glissez-déposez une carte pour la déplacer d’une étape à l’autre.', 'Click a prospect to open their file. Drag and drop a card to move it between stages.')} />
+      <PageHead title="Pipeline" sub={tr('Cliquez sur un prospect pour ouvrir sa fiche. Glissez-déposez une carte pour la déplacer d’une étape à l’autre.', 'Click a prospect to open their file. Drag and drop a card to move it between stages.')} />
       <div className="flex gap-3 overflow-x-auto pb-3 cab-scroll">
         {etapes.map((col) => {
           // Les prospects a l'etape "nouveau" (ou inconnue) sont affiches dans la 1re colonne pour ne jamais disparaitre

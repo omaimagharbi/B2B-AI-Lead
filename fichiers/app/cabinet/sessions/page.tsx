@@ -1,7 +1,5 @@
 'use client'
 
-import { locale } from '@/lib/cabinet-os/helpers'
-import { lib } from '@/lib/cabinet-os/helpers'
 import Link from 'next/link'
 import { useState } from 'react'
 import { CalendarDays, Star, Trophy } from 'lucide-react'
@@ -18,8 +16,8 @@ export default function Page() {
   const [close, setClose] = useState<Session | null>(null)
   const [f, setF] = useState({ offre: '', titre: '', type: 'formation' as ServiceType, date: dayKey(new Date()), heure: '09:00', duree: '420', lieu: '', places: '12', calendrier: true })
   const [c, setC] = useState({ inscrits: '', satisfaction: '', ca: '', resultat: '' })
-  const loc = locale(lang)
-  const label = (v: ServiceType) => { const s = SERVICE_TYPES.find((x) => x.v === v)!; return lib(s, lang) }
+  const loc = lang === 'en' ? 'en-GB' : 'fr-FR'
+  const label = (v: ServiceType) => { const s = SERVICE_TYPES.find((x) => x.v === v)!; return lang === 'en' ? s.en : s.fr }
   const prog = data.sessions.filter((s) => s.statut === 'programmee').sort((a, b) => a.date_session.localeCompare(b.date_session))
   const hist = data.sessions.filter((s) => s.statut === 'terminee').sort((a, b) => b.date_session.localeCompare(a.date_session))
   const pct = (s: Session) => (s.places ? Math.round((s.inscrits / s.places) * 100) : 0)
@@ -49,7 +47,7 @@ export default function Page() {
 
   return (
     <>
-      <PageHead title={tr('Sessions', 'Sessions', 'الجلسات')} sub={tr('Vos sessions de formation, coaching et accompagnement : programmées et historique. Cette catégorie alimente Marketing / Sales / Stratégie.', 'Your training, coaching and support sessions: scheduled and history. This category feeds Marketing / Sales / Strategy.')} right={<Btn kind="gold" onClick={() => setAdd(true)}>{tr('Ajouter une session', 'Add a session')}</Btn>} />
+      <PageHead title="Sessions" sub={tr('Vos sessions de formation, coaching et accompagnement : programmées et historique. Cette catégorie alimente Marketing / Sales / Stratégie.', 'Your training, coaching and support sessions: scheduled and history. This category feeds Marketing / Sales / Strategy.')} right={<Btn kind="gold" onClick={() => setAdd(true)}>{tr('Ajouter une session', 'Add a session')}</Btn>} />
       {!data.sessionsOk && mode === 'live' && <div className="text-[12.5px] mb-3" style={{ color: '#B45309' }}>{tr('La table des sessions n’existe pas encore : exécutez 85_cabinet_os_lot2.sql dans Supabase.', 'The sessions table does not exist yet: run 85_cabinet_os_lot2.sql in Supabase.')}</div>}
       <div className="flex gap-2 mb-4">
         <button className={`cab-chip ${tab === 'prog' ? 'on' : ''}`} onClick={() => setTab('prog')}>🗓️ {tr('Programmées', 'Scheduled')} · {prog.length}</button>
@@ -98,8 +96,8 @@ export default function Page() {
           <Card>
             <CardTitle title={tr('Ce que l’historique des sessions apprend à l’IA', 'What the session history teaches the AI')} />
             <ul className="text-[13px]" style={{ paddingInlineStart: 18, lineHeight: 1.8 }}>
-              {pleines.length > 0 && <li>{tr(`Sessions presque pleines : ${[...new Set(pleines)].join(', ')}. Ouvrir un groupe de plus ?`, `Nearly full sessions: ${[...new Set(pleines)].join(', ')}. Open one more group?`, `جلسات شبه ممتلئة: ${[...new Set(pleines)].join('، ')}. هل نفتح مجموعة إضافية؟`)}</li>}
-              {faibles.length > 0 && <li>{tr(`Remplissage sous 50 % : ${[...new Set(faibles)].join(', ')}. À retravailler ou à promouvoir.`, `Fill rate under 50%: ${[...new Set(faibles)].join(', ')}. Rework or promote.`, `نسبة الامتلاء دون 50%: ${[...new Set(faibles)].join('، ')}. تحتاج إلى مراجعة أو ترويج.`)}</li>}
+              {pleines.length > 0 && <li>{tr(`Sessions presque pleines : ${[...new Set(pleines)].join(', ')}. Ouvrir un groupe de plus ?`, `Nearly full sessions: ${[...new Set(pleines)].join(', ')}. Open one more group?`)}</li>}
+              {faibles.length > 0 && <li>{tr(`Remplissage sous 50 % : ${[...new Set(faibles)].join(', ')}. À retravailler ou à promouvoir.`, `Fill rate under 50%: ${[...new Set(faibles)].join(', ')}. Rework or promote.`)}</li>}
               {hist.length === 0 && <li>{tr('Pas encore de données.', 'No data yet.')}</li>}
             </ul>
             <div className="text-[12px] t-muted mt-2">{tr('Ces données seront utilisées par la page Marketing / Sales / Stratégie.', 'This data will be used by the Marketing / Sales / Strategy page.')} <Link href="/cabinet/marketing" style={{ color: 'var(--blue)' }}>→</Link></div>
