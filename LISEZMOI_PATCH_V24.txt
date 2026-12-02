@@ -1,0 +1,15 @@
+PATCHS PILOBRAIN V24
+
+Verification : V24 contient TOUT V22 (aucun fichier V22 absent de V24). V24 = V22 + lots 16 a 18 (immo : marche, portails, paiement/recu + cabinet shell/store/ui).
+
+1) PiloBrain-V22-vers-V24.patch  (26 fichiers)
+   A appliquer sur la V22 : patch -p1 < PiloBrain-V22-vers-V24.patch
+   Teste : V22 + patch == V24 (identique).
+
+2) B2B-AI-Lead-vers-PiloBrain-V24.patch  (105 fichiers, cumulatif)
+   A appliquer sur le zip B2B-AI-Lead-version : cd B2B-AI-Lead-version && patch -p1 < ../B2B-AI-Lead-vers-PiloBrain-V24.patch
+   Ajoute le cabinet complet (V22) + les changements V22->V24. Ne supprime AUCUN fichier du B2B.
+   Teste : B2B + patch == B2B + contenu V24.
+
+SUPABASE (SQL Editor, idempotent) : 84 a 90 (cabinet) puis 91_immobilier_os_lot10_marche_portails_paiement.sql
+Note : README.md du B2B diverge de V22/V24, il est ecrase par le patch cumulatif.
