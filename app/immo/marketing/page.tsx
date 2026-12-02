@@ -9,6 +9,7 @@ import { ago, contextSummary, qar } from '@/lib/immo-os/helpers'
 import { fallbackAd } from '@/lib/immo-os/fallbacks'
 import { confirmDelete, useQueryParam } from '@/lib/immo-os/hooks'
 import { AdPerformance, AdPublish, SocialAccounts, usePublishInfo } from './social'
+import PortalsCard from './portals'
 
 const CH_LABEL: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', property_portal: 'Property portal', linkedin: 'LinkedIn', email: 'Email' }
 const TONES = ['luxury', 'friendly', 'professional', 'urgent']
@@ -49,6 +50,7 @@ export default function MarketingPage() {
       <PageHead icon={<Megaphone size={28} />} title={t('nav.marketing')} sub={t('xm.marketing_sub')} />
       <SocialAccounts info={pub.info} reload={pub.reload} />
       <AdPerformance />
+      <PortalsCard />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <Card>
           <CardTitle icon={<Sparkles size={17} style={{ color: 'var(--gold)' }} />} title={t('x38.ad_generator')} />

@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TrendingUp, Sparkles } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { useImmo } from '@/lib/immo-os/store'
 import { Badge, Btn, Card, CardTitle, Empty, PageHead } from '@/lib/immo-os/ui'
 import { isManager } from '@/lib/immo-os/permissions'
 import { lastMonths, qar } from '@/lib/immo-os/helpers'
+import { positioning, externalContext, type Bench, type MarketPoint } from '@/lib/immo-os/market-import'
 import { budgetGap, marketContext, momChange, priceTrend, typeMix, zoneStats } from '@/lib/immo-os/market'
 import { fallbackMarket } from '@/lib/immo-os/fallbacks'
 import ExternalMarket from './external'
@@ -17,7 +18,12 @@ const arrow = (v: number | null) => (v === null ? '-' : `${v > 0 ? '▲' : v < 0
 
 // Market Intelligence interne (n°37, 51, 73, 57). Donnees = biens et leads de l'agence uniquement.
 export default function MarketPage() {
-  const { data, me, ai, t, tf } = useImmo()
+  const { data, me, ai, t, tf, mode, callApi } = useImmo()
+  const [ext, setExt] = useState<{ bench: Bench[]; trend: MarketPoint[]; sources: string[] }>({ bench: [], trend: [], sources: [] })
+  useEffect(() => {
+    if (mode !== 'live') return
+    callApi('/api/immo?r=market-import').then((r) => { if (r.ok) setExt({ bench: r.json.bench ?? [], trend: r.json.trend ?? [], sources: Array.from(new Set(((r.json.imports ?? []) as { source: string }[]).map((i) => i.source))) }) })
+  }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
   const manager = isManager(me?.role)
   const [text, setText] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -26,11 +32,12 @@ export default function MarketPage() {
   const mom = momChange(trend)
   const gap = useMemo(() => budgetGap(data, manager), [data, manager])
   const mix = useMemo(() => typeMix(data), [data])
+  const pos = useMemo(() => positioning(data.properties, ext.bench).slice(0, 8), [data.properties, ext.bench])
   const hot = manager ? [...zones].filter((z) => z.leads > 0).sort((a, b) => b.leads - a.leads).slice(0, 3) : []
 
   const run = async () => {
     setBusy(true)
-    const r = await ai('market', '', { context: marketContext(data, manager) })
+    const r = await ai('market', '', { context: [marketContext(data, manager), externalContext(ext.bench, ext.trend, ext.sources)].filter(Boolean).join('\n') })
     setText(r ?? fallbackMarket(data))
     setBusy(false)
   }
@@ -62,6 +69,31 @@ export default function MarketPage() {
               <div className="flex flex-wrap gap-1.5 mt-1.5">{mix.map((x) => <Badge key={x.type} color="#475569">{t('pt.' + x.type)} · {x.n}</Badge>)}</div>
             </Card>
           </div>
+
+          {ext.trend.length >= 2 && (
+            <Card>
+              <CardTitle title={t('mkt.title')} right={<Badge color="#475569">{ext.sources.join(', ')}</Badge>} />
+              <div dir="ltr" style={{ height: 200 }}>
+                <ResponsiveContainer><LineChart data={ext.trend}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" /><XAxis dataKey="month" tick={ax} /><YAxis tick={ax} width={64} tickFormatter={(v) => qar(v)} /><Tooltip contentStyle={tip} formatter={(v) => [qar(Number(v)), t('mkx.ppm')]} /><Line type="monotone" dataKey="value" stroke="#0891B2" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer>
+              </div>
+              <div className="text-[11.5px] t-muted mt-1">{t('mkt.note')}</div>
+            </Card>
+          )}
+
+          {pos.length > 0 && (
+            <Card pad={false}>
+              <div className="p-4 pb-1"><CardTitle title={t('mkp.title')} right={<Badge color="#475569">{ext.sources.join(', ')}</Badge>} /><div className="text-[12px] t-muted">{t('mkp.help')}</div></div>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="imo-table">
+                  <thead><tr><th>{t('mk.zone')}</th><th>{t('mkp.property')}</th><th>{t('mkp.yours')}</th><th>{t('mkp.market')}</th><th>{t('mkp.gap')}</th></tr></thead>
+                  <tbody>{pos.map((r) => (
+                    <tr key={r.id}><td>{r.area}</td><td className="font-medium">{r.title}</td><td>{qar(r.ppm2)}</td><td>{qar(r.market)} <span className="t-muted text-[11px]">({r.n})</span></td>
+                      <td><Badge color={Math.abs(r.gapPct) <= 10 ? '#16A34A' : r.gapPct > 0 ? '#DC2626' : '#B45309'}>{r.gapPct > 0 ? '+' : ''}{r.gapPct}% · {Math.abs(r.gapPct) <= 10 ? t('mkp.ok') : r.gapPct > 0 ? t('mkp.above') : t('mkp.below')}</Badge></td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </Card>
+          )}
 
           {manager && hot.length > 0 && (
             <Card><CardTitle title={t('mk.hot')} /><div className="flex flex-wrap gap-2">{hot.map((z) => <Badge key={z.zone} color="#B45309">{z.zone} · {z.leads} {t('mk.leads')}</Badge>)}</div></Card>
