@@ -12,7 +12,7 @@ create table if not exists signaux_sociaux (
   extrait text,                       -- texte colle par le cabinet (commentaire, message, publication)
   service text,                       -- service du catalogue juge compatible (nom)
   compatibilite integer check (compatibilite is null or compatibilite between 0 and 100),
-  analyse text,                       -- resume produit par l'IA ou saisi a la main
+  "analyse" text,                      -- resume produit par l'IA ou saisi a la main
   statut text not null default 'nouveau' check (statut in ('nouveau','converti','ignore')),
   created_at timestamptz not null default now()
 );
