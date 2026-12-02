@@ -43,7 +43,7 @@ Espace immobilier (Qatar) : 13 menus - Dashboard, Properties, Leads (kanban), Ca
 - Anti-spam : champ piege + 5 envois / 10 min / IP (fonction SQL `verifier_rate_limit` deja presente).
 
 ## MISE EN LIGNE - ordre a respecter (PiloBrain Real Estate)
-1. Supabase > SQL Editor : coller et executer **UNE SEULE FOIS** `00_MIGRATIONS_70_a_83_combinees.sql` (equivaut a 70 a 83, dans le bon ordre, idempotent). Si 70 a 82 sont deja faits : lancer seulement `83_immobilier_os_lot9_paiement_en_ligne.sql`. Si 70 a 76 sont deja faits : lancer seulement 77 a 83 (`83_immobilier_os_lot9_paiement_en_ligne.sql`, `82_immobilier_os_lot8_annonces_carte_marche.sql`, `81_immobilier_os_lot7_agent_ia.sql`, `80_immobilier_os_lot6b_medias.sql`, `77_immobilier_os_lot4_suivi_client.sql`, `78_immobilier_os_lot5_conformite.sql`, `79_immobilier_os_lot6a_meta.sql`). Ne pas lancer 71 ou 72 seuls avant le 70 (erreur `relation "re_messages" does not exist`).
+1. Supabase > SQL Editor : coller et executer **UNE SEULE FOIS** `00_MIGRATIONS_70_a_83_combinees.sql` (equivaut a 70 a 83, dans le bon ordre, idempotent). Si 70 a 83 sont deja faits : lancer seulement `91_immobilier_os_lot10_marche_portails_paiement.sql` (lot 10, V24). Si 70 a 82 sont deja faits : lancer `83_immobilier_os_lot9_paiement_en_ligne.sql` puis `91_...`. Si 70 a 76 sont deja faits : lancer seulement 77 a 83 (`83_immobilier_os_lot9_paiement_en_ligne.sql`, `82_immobilier_os_lot8_annonces_carte_marche.sql`, `81_immobilier_os_lot7_agent_ia.sql`, `80_immobilier_os_lot6b_medias.sql`, `77_immobilier_os_lot4_suivi_client.sql`, `78_immobilier_os_lot5_conformite.sql`, `79_immobilier_os_lot6a_meta.sql`). Ne pas lancer 71 ou 72 seuls avant le 70 (erreur `relation "re_messages" does not exist`).
 2. GitHub : remplacer les fichiers du depot par le contenu de ce zip (les fichiers sont a la racine, pas dans un sous-dossier), commit + push. Vercel redeploie tout seul.
 3. Vercel > Environment Variables : ajouter `WHATSAPP_IMMO_CLIENT_ID` (id affiche dans /immo/settings) ; optionnels : `IMMO_DEFAULT_COUNTRY_CODE` (974), `IMMO_AI_MONTHLY_LIMIT` (300), `CRON_SECRET` (deja utilise par les autres crons), `IMMO_CLAUDE_MODEL` (nom du modele Claude de l'assistant, defaut `claude-sonnet-5-5`).
 4. Ouvrir `/immo` (ou le bouton dore "PiloBrain Real Estate" en haut du dashboard).
@@ -106,7 +106,7 @@ Si le build Vercel echoue : copier les lignes rouges en bas du log. Si Vercel re
 - n°11 / n°71 video du bien : envoi direct au stockage par adresse signee (`?r=upload&kind=video-url`), bucket `immo-video` limite a 50 Mo et MP4 / WebM / MOV (limite aussi controlee dans le navigateur).
 - n°45 / n°75 publication Facebook + Instagram via l'API Meta Graph (`api/publish.ts`), gestionnaires seulement, confirmation avant publication, identifiants de page / compte par agence (`re_social_accounts`), jeton `META_PAGE_ACCESS_TOKEN` (variable d'environnement, jamais en base) ; ids de publication gardes pour eviter les doublons.
 - n°46 performance : portee, j'aime, commentaires, clics par annonce publiee (bouton Actualiser), leads par canal.
-- n°74 import de marche par fichier CSV (`api/market-import.ts`, `lib/immo-os/market-import.ts`) : SOURCE obligatoire, affichee avec les chiffres, comparaison avec vos prix au m2. n°76 (portails) : non developpe, voir l'Excel pour ce qu'il faut obtenir.
+- n°74 import de marche par fichier CSV (`api/market-import.ts`, `lib/immo-os/market-import.ts`) : SOURCE obligatoire, affichee avec les chiffres, comparaison avec vos prix au m2. n°76 (portails) : export + suivi au lot 10 (publication automatique non activee).
 - Nouvelles variables : `META_PAGE_ACCESS_TOKEN`, `META_GRAPH_VERSION` (opt., v21.0), `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` (opt.).
 
 ### Lot 9 : textes FR/AR (O38) et paiement en ligne (migration 83)
@@ -116,6 +116,12 @@ Si le build Vercel echoue : copier les lignes rouges en bas du log. Si Vercel re
 - Webhook (facultatif) : dans le portail MyFatoorah, adresse `https://TON-SITE/api/immo?r=payments&hook=1&secret=TON_SECRET`.
 - Tests : `npx tsx scripts/test-lot9.ts` (en plus de `scripts/test-lot4-5.ts`).
 
+### Lot 10 (V24) : marche automatique, portails, paiement complet (migration 91)
+- **n°37, 51, 74, O29 - marche** : (1) *flux automatique* : Market Intelligence > « Flux de marche automatique » : adresse https d'un fichier CSV ouvert que vous avez le droit d'utiliser + SOURCE obligatoire ; relu par le cron quotidien existant (`/api/cron/relances`, aucun nouveau cron) selon la frequence choisie (quotidien / hebdomadaire / mensuel), bouton « Synchroniser maintenant », 5 flux maximum, adresses internes refusees. Les chiffres du flux sont remplaces a chaque lecture (les imports manuels ne sont jamais touches). (2) *tendance externe* : prix median au m2 par mois de transaction (colonne `date` du CSV, mois a moins de 3 lignes masques). (3) *« Mes biens face au marche »* : prix au m2 de vos biens a vendre compare a la mediane de la meme zone/type, ecart > 10 % signale. (4) l'analyse IA recoit aussi les chiffres externes avec leurs sources. Reste volontairement manuel : aucun flux n'est branche sans votre URL (pas de scraping, voir `policy.ts`).
+- **n°76 / O31 - portails** : Marketing > « Portails immobiliers » : controle « pret pour un portail » (prix, surface, zone, photo, description), **export CSV** des biens, et **suivi de publication** par bien et par portail (Property Finder, Bayut, Dubizzle : statut, reference, lien, date). La publication AUTOMATIQUE n'est pas activee : elle exige un accord / une API de chaque portail ; aucun scraping.
+- **O92 - paiement** : remboursement total ou partiel (`MakeRefund` MyFatoorah, gestionnaires ; c'est une DEMANDE traitee par MyFatoorah, a suivre dans leur portail ; boutons « marquer rembourse / echoue » pour tenir le suivi), annulation d'une demande (le lien MyFatoorah n'est pas desactivable par l'API : il expire seul apres 7 jours, `ExpiryDate`, et un paiement tardif est quand meme enregistre), recu imprimable / PDF, paiement echelonne (2 a 12 echeances mensuelles, un lien par echeance a generer au moment voulu). **Non developpe** : autres passerelles (Tap, PayTabs, SkipCash) - chacune demande ses cles et un compte test ; le branchement ne touche que `lib/immo-os/payments.ts` et `api/payments.ts`.
+- Tests : `npx tsx scripts/test-lot10.ts`.
+
 ## Limite Vercel Hobby (12 fonctions)
 Tout le Real Estate OS cote serveur est servi par UNE SEULE fonction : `app/api/immo/route.ts` (appel `/api/immo?r=<nom>`; le code des endpoints est dans `lib/immo-os/api/`). Le formulaire public `/lead?a=<ID>` est une page statique. Les rappels de leads (48 h) tournent dans le cron existant `/api/cron/relances` : aucun cron ni fonction en plus.
 Aucun nom de dossier special (crochets) : tout s'uploade normalement.
@@ -123,3 +129,130 @@ Aucun nom de dossier special (crochets) : tout s'uploade normalement.
 ## STRUCTURE ATTENDUE DU DEPOT (a la racine)
 `app/` (avec dedans : admin, api, auth, dashboard, immo, lead, ... + layout.tsx, page.tsx, globals.css), `components/`, `lib/`, `public/`, `package.json`, `next.config.js`, `tsconfig.json`, `vercel.json`...
 Erreur Vercel "Couldn't find any `pages` or `app` directory" = le dossier `app` n'est pas a la racine du depot.
+
+## PiloBrain Cabinet OS (/cabinet) - lots 1 et 2
+
+Espace pour les cabinets de formation, consulting et coaching, meme UX/UI que Real Estate OS. Il lit les tables existantes (targets, catalogue_offres, calendrier_entrees, messages_recus, notes_cibles, diagnostics). L'immobilier (`/immo`, `/api/immo`, `lib/immo-os`) n'est pas touche.
+
+### Mise en service
+1. Supabase > SQL Editor : executer `84_cabinet_os.sql`, `85_cabinet_os_lot2.sql` puis `86_cabinet_inbox.sql` (additives, idempotentes).
+   - Sans la 84 : l'origine des prospects et le type de service ne sont pas enregistres.
+   - Sans la 85 : la page Sessions affiche un avertissement (table absente).
+   - Sans la 86 : la boite de reception affiche les messages recus (e-mail, WhatsApp) mais n'enregistre pas les messages sortants ni les saisies manuelles.
+2. Ouvrir `/cabinet` (ou le bouton dore "PiloBrain Cabinet" du dashboard classique). Compte sans client : mode demo local.
+
+### Pages terminees
+- Lot 1 : Tableau de bord, Prospects (origine, etape en menu deroulant, chaleur), Pipeline (glisser-deposer + fiche complete), Catalogue (services par type), Calendrier (mois / semaine / liste, conflits, creneaux libres).
+- Lot 2 : Diagnostic (verification du contenu avant envoi, envoi WhatsApp / e-mail, texte a copier pour LinkedIn / Facebook), Validation (reponses du prospect, resume, rapport structure modifiable, informations manquantes, packs du catalogue, creneau de reunion, validation et envoi), Sessions (programmees / historique, cloture avec satisfaction et CA).
+
+- Lot 3 : Boite de reception unifiee (une conversation par prospect, tous canaux ; totaux recus et pastilles vertes de non lus par canal ; reponse WhatsApp / e-mail reelle ; LinkedIn, Facebook Messenger et SMS en saisie manuelle).
+- Lot 4 : Marketing / Sales / Strategie (Remplir les donnees, Strategie commerciale, Strategie marketing : memes textes, memes API et memes colonnes que le dashboard classique, plus les sessions comme source d'information) et Equipe & Parametres (site web, LinkedIn, Facebook, Instagram, qui activent l'analyse du positionnement).
+- Lot 5 : Ciblage (memes colonnes et meme moteur `/api/sourcing/lancer` que le dashboard classique ; pays en menu deroulant avec recherche et drapeaux en images, 46 pays ; postes en menu deroulant, 38 postes ; la detection des signaux sociaux est annoncee "A venir").
+
+### Modifications hors /cabinet (cabinet uniquement)
+- `app/diagnostic/[token]/page.tsx` + `lib/i18n.ts` : formulaire public avec 1re question "defi majeur" (4 choix + Autre) et question a cocher "de quoi avez-vous besoin ?" (fr / en / ar). Les reponses sont ajoutees a la phrase envoyee a l'IA : aucun changement de base.
+- `app/api/outreach/send/route.ts` : option `relance_diagnostic` (diagnostic a un prospect deja en discussion). Elle exige un utilisateur connecte du meme cabinet que la cible. L'envoi classique est inchange.
+- `app/api/cabinet/repondre/route.ts` (nouveau) : reponse WhatsApp / e-mail avec controle d'acces, journalisee dans `conversation_messages`. `/api/inbox/repondre` et `messages_recus` ne changent pas.
+- `app/api/strategie/generer/route.ts` : ajoute l'historique des sessions realisees (table `sessions_formation`) au texte envoye a l'IA ; sans effet si la table est absente ou vide.
+- `lib/pays.ts` : 27 pays supplementaires (les 19 existants sont inchanges ; KW, BH, OM rejoignent la zone Golfe). `lib/professions.ts` : postes supplementaires pour le cabinet de formation (les 5 existants restent en tete). Ils apparaissent aussi dans le dashboard classique.
+- `app/dashboard/page.tsx` : bouton "PiloBrain Cabinet" dans l'en-tete.
+
+### A venir
+Detection des signaux sociaux (Ciblage), Clients & apprenants, Assistant IA, Rapports. Equipe, e-mail (IMAP), WhatsApp et Google Agenda restent dans le dashboard classique. En attendant, chacune renvoie vers l'outil equivalent du dashboard classique.
+
+## Lot 6 - Clients & apprenants (cabinet)
+
+- Nouvelle page `/cabinet/clients` : apprenants (progression, presence, resultat, paiement, attestation imprimable) et clients entreprises (deduits du pipeline : etape Proposition ou plus, ou apprenant rattache).
+- Migration a executer dans Supabase : `87_cabinet_apprenants.sql` (apres 84, 85 et 86). Sans elle, la page s'affiche mais n'enregistre rien et le signale.
+- Fichiers modifies : `lib/cabinet-os/types.ts`, `lib/cabinet-os/store.tsx`, `lib/cabinet-os/demo.ts`, `app/cabinet/clients/page.tsx`.
+- L'immobilier (`app/immo`, `app/api/immo`, `lib/immo-os`) n'est pas touche.
+
+## Lot 7 - Assistant IA (cabinet)
+
+- Nouvelle page `/cabinet/assistant` : chat qui repond a partir des donnees de tous les modules (prospects, pipeline, catalogue, sessions, apprenants, calendrier, diagnostics, boite de reception). Lecture seule : il n'envoie rien et ne modifie rien.
+- Nouvelle route `POST /api/cabinet/assistant` : utilisateur connecte obligatoire (meme controle que `/api/cabinet/repondre`). Elle recoit un resume chiffre des donnees (noms et chiffres, jamais d'e-mail, de telephone ni de contenu de message) et appelle Gemini puis Anthropic en secours, avec les memes cles que le reste de la plateforme (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`).
+- Si l'IA est indisponible (cle absente, service en panne) ou en mode demo, la page repond avec un calcul direct sur les donnees et l'indique sous la reponse.
+- Pas de nouvelle migration SQL. L'historique de conversation reste dans la page (non enregistre en base).
+- Fichiers : `lib/cabinet-os/assistant.ts`, `app/api/cabinet/assistant/route.ts`, `app/cabinet/assistant/page.tsx`.
+- Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`, ancienne route `/api/chatbot/repondre` (support, basee sur le manuel).
+
+## Lot 8 - Rapports (cabinet)
+
+- Nouvelle page `/cabinet/rapports` : chiffre d'affaires (sessions terminees), taux de remplissage, conversion du pipeline (gagnes / prospects crees dans la periode), satisfaction moyenne, CA par mois (6 derniers mois) et par type de service, pipeline par etape, origine des prospects, indicateurs apprenants.
+- Filtre de periode (30 jours, 90 jours, 12 mois, depuis le debut). Il s'applique aux sessions et aux prospects ; le graphique mensuel et les apprenants ne sont pas filtres (c'est indique sur la page).
+- Bouton « Rapport imprimable » : page de synthese a imprimer ou enregistrer en PDF depuis le navigateur.
+- Pas de nouvelle migration SQL. Lit les tables des lots precedents (sessions_formation, apprenants).
+- Fichier : `app/cabinet/rapports/page.tsx`. Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 9 - Securisation des envois (cabinet et dashboard)
+
+- `POST /api/outreach/send` et `POST /api/diagnostic/validate` exigent maintenant un utilisateur connecte (en-tete `Authorization: Bearer <jeton Supabase>`) et ne travaillent que sur les cibles / diagnostics de son propre cabinet. Sans jeton : 401. Cible ou diagnostic d'un autre cabinet : 404 (meme reponse qu'un identifiant inexistant).
+- Le dashboard classique envoie desormais ce jeton (nouveau helper `lib/auth-headers.ts`, utilise dans `app/dashboard/page.tsx` pour les 4 appels d'envoi et dans `app/dashboard/validation-item.tsx` pour la validation). Les pages `/cabinet` l'envoyaient deja.
+- Les autres routes sans controle d'acces (formulaire de diagnostic, packs, rapport, reservation, lead, beta, badge, reinitialisation de mot de passe, callback Google) sont publiques par conception : elles s'appuient sur un jeton de lien.
+- Pas de migration SQL. L'immobilier n'est pas touche.
+
+## Lot 10 - Equipe & Parametres (cabinet)
+
+- `/cabinet/equipe` a maintenant 5 onglets : Cabinet (site web et reseaux), Equipe (liste des membres, invitation avec mot de passe temporaire, retrait), E-mail (configuration IMAP), WhatsApp (numero du directeur, numeros de l'equipe), Google Agenda (connexion, deconnexion, duree des creneaux, fuseau horaire).
+- Memes tables et memes routes que le dashboard classique : `/api/team/invite`, `/api/team/remove`, `/api/parametres/imap`, `/api/calendrier/google/*`. Rien n'est duplique cote serveur.
+- Retour Google : `/api/calendrier/google/connecter` accepte `{ retour: 'cabinet' }` ; le callback renvoie alors vers `/cabinet/equipe` (liste blanche, jamais une URL fournie). Le comportement depuis le dashboard classique ne change pas (retour sur `/dashboard`).
+- Securite : `/api/team/invite` et `/api/parametres/imap` exigent maintenant le role proprietaire, admin ou directeur commercial (comme `/api/team/remove` et les routes Google). Seuls proprietaire et admin peuvent nommer un directeur commercial. Le mot de passe temporaire est genere avec `crypto.randomInt` au lieu de `Math.random`.
+- Pas de migration SQL. Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 11 - Rejet d'un diagnostic et demande d'informations (cabinet)
+
+- Validation : bouton « Rejeter ce diagnostic » (motif a choisir + precision facultative, option « passer le prospect a Perdu »). Le diagnostic passe a `statut_validation = 'rejete'` (valeur deja autorisee par la migration 07) et le motif est conserve dans `commentaire_expert` (prefixe `[Rejeté] `). Aucun message n'est envoye au prospect. Liste « Diagnostics rejetés » avec bouton « Rouvrir ».
+- Nouvelle route `POST /api/cabinet/diagnostic-statut` (`rejeter` / `rouvrir`) : utilisateur connecte, diagnostic du meme cabinet, seul un diagnostic en attente peut etre rejete.
+- Demande d'informations : le bouton prepare un message modifiable et l'ENVOIE reellement (WhatsApp ou e-mail, canal choisi automatiquement selon le dernier canal, le pays et les coordonnees), via la route existante `/api/cabinet/repondre`. Le message apparait dans la boite de reception. Le bouton « Copier le texte » reste disponible.
+- `/api/cabinet/repondre` refuse maintenant d'ecrire a un prospect desinscrit (`ne_plus_contacter`).
+- Pas de migration SQL. Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 12 - Arabe (espace cabinet)
+
+- Toute l'interface `/cabinet` est maintenant disponible en arabe (affichage de droite a gauche, deja en place) : 411 textes + 23 textes avec variables, menu, titres, types de service, types d'evenement, resultats et paiements des apprenants, motifs de rejet, canaux, sources, secteurs, onglets de l'equipe, reponses locales de l'assistant (avec mots-cles arabes pour reconnaitre les questions).
+- Fonctionnement : `tr(fr, en, ar?)` renvoie l'arabe, dans l'ordre : 3e argument s'il existe, sinon le dictionnaire `lib/cabinet-os/ar.ts` (cle = texte francais exact), sinon le francais. Les libelles { fr, en, ar } passent par `lib()`, les dates par `locale()` (ar-TN, chiffres latins) dans `lib/cabinet-os/helpers.ts`.
+- A RELIRE par une personne qui maitrise l'arabe des affaires avant la mise en production (arabe standard moderne ; vocabulaire : prospect = العميل المحتمل, apprenant = المتدرّب, catalogue = الكتالوج, pipeline = مسار المبيعات).
+- Volontairement laisses tels quels : noms de marque (PiloBrain, LinkedIn, Facebook, WhatsApp), devise (TND), donnees saisies par l'utilisateur (noms, services, notes), contenu du rapport de diagnostic (sa langue se choisit dans Validation, traduction faite cote serveur) et la baseline de marque traduite telle quelle (a valider).
+- Le formulaire public de diagnostic (`lib/i18n.ts`, lot 2) a ete relu : inchange.
+- Pas de migration SQL. Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 13 - Signaux sociaux (cabinet, page Ciblage)
+
+- La carte « Détection des signaux sur les réseaux sociaux » (À venir) devient une vraie section dans `/cabinet/ciblage` (`app/cabinet/ciblage/signaux.tsx`) : le cabinet ENREGISTRE les interactions avec ses pages (like, commentaire, message, visite, partage) et les textes où une personne exprime un besoin, puis analyse le texte avec l'IA et convertit le signal en prospect (origine inbound, source = le réseau).
+- Il n'y a PAS de lecture automatique de LinkedIn ou Facebook : leurs API ne donnent pas accès à ces données. C'est une saisie manuelle, assistée par l'IA.
+- Nouvelle migration : `88_cabinet_signaux.sql` (table `signaux_sociaux`, RLS par cabinet). Sans elle la section s'affiche mais n'enregistre rien et le signale.
+- Nouvelle route `POST /api/cabinet/signaux-analyser` : utilisateur connecte obligatoire ; lit le catalogue du cabinet, demande a l'IA (Gemini puis Anthropic) si le besoin correspond a un service, et ne retient que des valeurs bornees et un service existant au catalogue (`lib/cabinet-os/signaux-ia.ts`). Le texte analyse vient d'un tiers : il est traite comme une donnee, jamais comme une consigne. Rien n'est ecrit en base par cette route.
+- Appel IA partage : `lib/ia-cabinet.ts` (la route de l'assistant du lot 7 n'a pas ete modifiee).
+- L'assistant connait aussi les signaux (nouveaux, convertis, tres compatibles) ; textes en francais, anglais et arabe.
+- Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 14 - Connexion Meta, option B (import externe) et menu fixe (cabinet)
+
+- Menu de gauche de l'espace cabinet : plus de barre de defilement haut/bas ; toutes les categories restent visibles en bloc a toute hauteur d'ecran (les entrees se resserrent). `app/cabinet/cab.css`.
+- Equipe & Parametres : nouvel onglet « Reseaux sociaux » = connexion Meta (Facebook, Instagram, Messenger) et option B (import par un outil externe, avec avertissement sur les conditions d'utilisation).
+- Connexion Meta : routes `/api/cabinet/meta/{connecter,callback,pages,choisir,deconnecter}`, webhook `/api/webhook/meta` (verification GET + evenements POST acceptes seulement avec la signature de l'application). Jetons chiffres (AES-256-GCM, `lib/meta.ts`) dans `connexions_sociales`, table sans aucune policy donc inaccessible au navigateur.
+- Option B : `/api/webhook/signaux` (jeton par cabinet, empreinte seule stockee, 50 signaux/appel, 300/jour, doublons ignores 7 jours), jeton gere via `/api/cabinet/reseaux/webhook-jeton`.
+- Les signaux recus automatiquement portent la mention « Auto » ; bouton « Analyser avec l'IA » sur les signaux sans analyse.
+- Migration : `89_cabinet_reseaux.sql` (apres 88). Variables : `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `NEXT_PUBLIC_SITE_URL` (voir `GUIDE-META.md`).
+- NON teste contre Meta (impossible depuis l'environnement de developpement) : fonctions de securite et lecture des evenements testees sur des exemples ; faire le premier essai en mode developpement Meta.
+- Non touche : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+## Lot 15 - Alignement sur la maquette
+
+- **Tableau de bord** : 6 indicateurs (Prospects ciblés, Diagnostics reçus, Clients entreprises, Apprenants formés, Prestations ce mois, Contrats gagnés) avec l'évolution « vs mois dernier » quand elle est calculable (prospects, diagnostics, apprenants : croissance du total depuis la fin du mois dernier ; prestations : sessions du mois vs mois précédent), puis Messages non lus / Services au catalogue / Événements à venir ; quatre cartes (Chiffre d'affaires de l'année, Services les plus demandés, Secteurs ciblés, Services phares) ; carte Assistant IA (salutation, puces, champ de message, « Ouvrir l'assistant IA »). Les évolutions sans historique fiable (clients entreprises, contrats gagnés) ne sont pas affichées.
+- **Ciblage** : carte « Détection des signaux sur les réseaux sociaux » (besoin compatible avec le catalogue + types de services, interactions + types, réseaux surveillés dont X, score minimum). Les réglages (`clients.signaux_prefs`) sont réellement appliqués : signaux automatiques (Meta, import externe) filtrés par réseau et par type, analyse IA limitée aux types de services cochés et seuil de compatibilité = score minimum.
+- **Prospects** : bouton « Importer des prospects » (CSV, modèle téléchargeable, aperçu, doublons ignorés par e-mail / téléphone / nom + entreprise, Outbound / Import) ; colonnes Nom, Profil, Service visé, Budget, Chaleur, Origine, Étape, Dernier contact ; service visé, budget et secteur à l'ajout et dans la fiche.
+- **Diagnostic** : colonne « Service visé ».
+- **Catalogue** : fiches avec durée, format, taux d'occupation (calculé sur les sessions), prix avec unité (/ jour, / mois…), bouton « Modifier » ; rubrique « Autre ».
+- **Clients & apprenants** : indicateurs avec évolution vs mois dernier (quand calculable).
+- **Boîte de réception** : bouton « Réponse IA » à côté d'Envoyer (route `/api/cabinet/inbox-suggerer`, brouillon à relire ; brouillon type sans IA si indisponible).
+- **Assistant IA** : panneau « Ce que je peux faire » (12 rubriques, 24 questions) ; une réponse locale existe pour chaque question ; la question saisie au tableau de bord arrive dans l'assistant (`?q=`).
+- **Équipe & Paramètres** : onglet Équipe = liste avec bouton « Inviter » + vue « Connexions » (E-mail, WhatsApp, Google Agenda, LinkedIn, Facebook Messenger) ; rôle « Commercial ».
+- **En-tête** : texte blanc lisible en thème clair (la classe `text-white` du site était redéfinie en sombre) ; nom et rôle de l'utilisateur.
+- **Menu de gauche** fixe (aucune barre haut/bas), toutes les catégories visibles à toute hauteur d'écran.
+- Migration : `90_cabinet_vitrine.sql` (service visé, secteur, budget des prospects ; préférences de détection ; types « abonné » et réseau X). Sans elle l'interface fonctionne mais n'enregistre pas ces champs et le signale.
+- Non touché : `app/immo`, `app/api/immo`, `lib/immo-os`.
+
+### Regenerer la demo interactive (un seul fichier HTML, donnees fictives)
+
+`npm i --no-save esbuild && npx next build && node demo-interactive/build.mjs` : empaquette l'interface `/cabinet` en mode demo (faux client Supabase, navigation par fragment d'URL) dans `/mnt/user-data/outputs/pilobrain-cabinet-demo-interactive.html` (adapter le chemin de sortie dans `demo-interactive/build.mjs`). Le CSS vient du build Next.

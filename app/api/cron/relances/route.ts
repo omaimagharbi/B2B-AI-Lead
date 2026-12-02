@@ -4,6 +4,7 @@ import { envoyerEmail } from '@/lib/notifications'
 import { canalParPays } from '@/lib/pays'
 import { logErreur } from '@/lib/erreurs'
 import { executerRappels } from '@/lib/immo-os/api/cron-rappels'
+import { syncDueFeeds } from '@/lib/immo-os/market-feed'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 const LIMITE_PAR_EXECUTION = 30
@@ -147,6 +148,13 @@ export async function GET(req: NextRequest) {
       await executerRappels(8)
     } catch (e) {
       console.error('Erreur rappels immobilier:', e)
+    }
+
+    // Real Estate OS (lot 10) : flux de marche automatiques arrives a echeance (fichiers CSV ouverts, source obligatoire)
+    try {
+      await syncDueFeeds(5)
+    } catch (e) {
+      console.error('Erreur flux marche immobilier:', e)
     }
 
     return NextResponse.json({ succes: true, ...resultats })

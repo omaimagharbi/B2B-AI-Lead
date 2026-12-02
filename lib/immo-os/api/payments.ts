@@ -5,7 +5,7 @@ import { contexteImmo } from '@/lib/immo-os/ctx'
 import { isManager } from '@/lib/immo-os/permissions'
 import { tableAbsente } from '@/lib/immo-os/server'
 import { logActivity, type Actor } from '@/lib/immo-os/activity'
-import { buildInvoiceBody, interpretStatus, isFinal, isValidRef, newRef, readConfig, siteUrlOk, validateCreate, type MfConfig, type MfStatus } from '@/lib/immo-os/payments'
+import { buildInvoiceBody, buildRefundBody, interpretStatus, isFinal, isValidRef, newRef, parseAmount, readConfig, refundable, siteUrlOk, splitInstallments, validateCreate, type MfConfig, type MfStatus, type RefundRow } from '@/lib/immo-os/payments'
 import type { Lang } from '@/lib/immo-os/i18n'
 
 // Lot 9 : paiement en ligne (MyFatoorah, QAR). Une seule route (?r=payments), pas de nouveau cron.
@@ -14,7 +14,7 @@ import type { Lang } from '@/lib/immo-os/i18n'
 //   POST  ?hook=1&secret=..            : webhook MyFatoorah (public ; meme re-verification via l'API)
 //   GET   ?info=1                      : etat de la configuration (gestionnaires)
 // Aucune donnee de carte n'est recue ni stockee : le client paie sur la page hebergee par MyFatoorah.
-const SELECT = 'id, client_id, deal_id, contact_name, contact_phone, agent, kind, amount, currency, description, status, ref, invoice_id, payment_id, pay_url, created_by, created_at, paid_at'
+const SELECT = 'id, client_id, deal_id, contact_name, contact_phone, agent, kind, amount, currency, description, status, ref, invoice_id, payment_id, pay_url, created_by, created_at, paid_at, plan_id, due_date, installment_no, installments_total'
 const PUBLIC_COLS = 'id, deal_id, contact_name, contact_phone, agent, kind, amount, currency, description, status, pay_url, paid_at, created_at, created_by'
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
 const site = () => process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '')
@@ -80,6 +80,17 @@ export async function GET(req: NextRequest) {
     const s = site()
     return NextResponse.json({ configured: !!cfg, env: cfg?.env ?? null, site_ok: siteUrlOk(s), has_webhook_secret: !!cfg?.webhookSecret, callback_url: s ? `${s}/api/immo?r=payments&cb=1` : null, webhook_url: s ? `${s}/api/immo?r=payments&hook=1${cfg?.webhookSecret ? '&secret=<MYFATOORAH_WEBHOOK_SECRET>' : ''}` : null })
   }
+  // --- lot 10 : remboursements (gestionnaires : tous ; agents : ceux de leurs paiements) ---
+  if (q.get('refunds')) {
+    const auth = await contexteImmo(req)
+    if (auth.erreur) return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
+    const { data, error } = await supabaseAdmin.from('re_payment_refunds').select('id, payment_id, amount, comment, status, provider_reference, created_by, created_at').eq('client_id', auth.clientId).order('created_at', { ascending: false }).limit(500)
+    if (error) return NextResponse.json({ rows: [], missing: tableAbsente(error) })
+    if (isManager(auth.role)) return NextResponse.json({ rows: data ?? [] })
+    const { data: mine } = await supabaseAdmin.from('re_payments').select('id, agent').eq('client_id', auth.clientId).limit(2000)
+    const ok = new Set((mine ?? []).filter((p: any) => same(p.agent, auth.name)).map((p: any) => p.id))
+    return NextResponse.json({ rows: (data ?? []).filter((r: any) => ok.has(r.payment_id)) })
+  }
   return NextResponse.json({ error: 'Not found' }, { status: 404 })
 }
 
@@ -117,6 +128,81 @@ export async function POST(req: NextRequest) {
     if (!row || (!manager && !same(row.agent, auth.name))) return NextResponse.json({ error: 'Not found' }, { status: 404 })
     const out = await syncRow(cfg, row)
     return NextResponse.json({ ok: true, changed: out.changed, row: pub(out.row), reason: out.reason ?? null })
+  }
+
+  // ===== Lot 10 (O92) : annulation, remboursement, echeancier, activation d'une echeance =====
+  const loadRow = async (id: unknown) => {
+    const { data: row, error } = await supabaseAdmin.from('re_payments').select(SELECT).eq('id', String(id ?? '')).eq('client_id', auth.clientId).maybeSingle()
+    if (error) return { err: NextResponse.json({ error: tableAbsente(error) ? 'Run migration 91 first' : 'Database error' }, { status: tableAbsente(error) ? 503 : 500 }) }
+    if (!row || (!manager && !same(row.agent, auth.name))) return { err: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
+    return { row }
+  }
+  if (body?.action === 'cancel') {
+    const l = await loadRow(body.id); if (l.err) return l.err
+    if (l.row.status !== 'pending' && l.row.status !== 'scheduled') return NextResponse.json({ error: 'Only an unpaid payment can be cancelled', code: 'not_cancellable' }, { status: 409 })
+    // Le lien MyFatoorah n'est pas desactivable par l'API (non documente) : il expire seul (ExpiryDate) ; si le client paie quand meme, le paiement est enregistre.
+    const { data, error } = await supabaseAdmin.from('re_payments').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', l.row.id).eq('client_id', auth.clientId).in('status', ['pending', 'scheduled']).select(SELECT).maybeSingle()
+    if (error || !data) return NextResponse.json({ error: 'Update failed' }, { status: 409 })
+    await logActivity(actor, { action: 'update', entity: 'payments', recordId: data.id, label: `${data.contact_name} · QAR ${Number(data.amount).toLocaleString('en-US')}`, details: { status: 'cancelled' } })
+    return NextResponse.json({ ok: true, row: pub(data) })
+  }
+  if (body?.action === 'refund' || body?.action === 'refund_mark') {
+    if (!manager) return NextResponse.json({ error: 'You do not have permission to do this' }, { status: 403 })
+    if (body.action === 'refund_mark') {
+      const st = body.status === 'done' || body.status === 'failed' ? body.status : null
+      if (!st) return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+      const { data, error } = await supabaseAdmin.from('re_payment_refunds').update({ status: st }).eq('id', String(body.refund_id ?? '')).eq('client_id', auth.clientId).select('id, payment_id, amount, comment, status, provider_reference, created_by, created_at').maybeSingle()
+      if (error || !data) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+      return NextResponse.json({ ok: true, refund: data })
+    }
+    if (!cfg) return NextResponse.json({ error: 'Online payment is not configured', code: 'not_configured' }, { status: 503 })
+    const l = await loadRow(body.id); if (l.err) return l.err
+    if (l.row.status !== 'paid' || !(l.row.payment_id || l.row.invoice_id)) return NextResponse.json({ error: 'Only a paid payment can be refunded', code: 'not_refundable' }, { status: 409 })
+    const { data: prev } = await supabaseAdmin.from('re_payment_refunds').select('amount, status').eq('client_id', auth.clientId).eq('payment_id', l.row.id)
+    const left = refundable(Number(l.row.amount), (prev ?? []) as RefundRow[])
+    const amount = body.amount === undefined || body.amount === '' ? left : parseAmount(body.amount)
+    if (amount === null || amount > left) return NextResponse.json({ error: `Invalid amount (maximum QAR ${left})`, code: 'refund_amount' }, { status: 400 })
+    const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 200) : ''
+    const r = await mf(cfg, '/v2/MakeRefund', buildRefundBody({ paymentId: l.row.payment_id, invoiceId: l.row.invoice_id, amount, comment }))
+    if (!r.ok) return NextResponse.json({ error: mfMessage(r.json), code: 'provider' }, { status: 502 })
+    const { data: ins, error } = await supabaseAdmin.from('re_payment_refunds').insert({ client_id: auth.clientId, payment_id: l.row.id, amount, comment: comment || null, provider_refund_id: r.json?.Data?.RefundId != null ? String(r.json.Data.RefundId) : null, provider_reference: r.json?.Data?.RefundReference != null ? String(r.json.Data.RefundReference) : null, status: 'requested', created_by: auth.name || null }).select('id, payment_id, amount, comment, status, provider_reference, created_by, created_at').single()
+    if (error) return NextResponse.json({ error: tableAbsente(error) ? 'Run migration 91 first' : 'Refund requested at MyFatoorah but not saved here: check your MyFatoorah portal' }, { status: 500 })
+    await logActivity(actor, { action: 'create', entity: 'payments', recordId: l.row.id, label: `refund · ${l.row.contact_name} · QAR ${amount.toLocaleString('en-US')}`, details: { refund: true } })
+    return NextResponse.json({ ok: true, refund: ins })
+  }
+  if (body?.action === 'plan') {
+    const v = validateCreate({ ...body, amount: body.total })
+    if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 })
+    const parts = splitInstallments(v.v.amount, Number(body.count), String(body.first_due ?? ''))
+    if (!parts) return NextResponse.json({ error: 'Invalid installment plan (2 to 12 payments, first due date required)', code: 'plan_invalid' }, { status: 400 })
+    let dealAgent: string | null = null; let party = v.v.contact_name
+    if (v.v.deal_id) {
+      const { data: deal } = await supabaseAdmin.from('re_deals').select('id, title, party_name, agent').eq('id', v.v.deal_id).eq('client_id', auth.clientId).maybeSingle()
+      if (!deal) return NextResponse.json({ error: 'Deal not found' }, { status: 404 })
+      if (!manager && !same(deal.agent, auth.name)) return NextResponse.json({ error: 'You do not have permission to do this' }, { status: 403 })
+      dealAgent = deal.agent ?? null; party = party || deal.party_name || deal.title
+    }
+    if (!party) return NextResponse.json({ error: 'Client name is required' }, { status: 400 })
+    const planId = crypto.randomUUID()
+    const rows = parts.map((p, i) => ({ client_id: auth.clientId, deal_id: v.v.deal_id, contact_name: party!.slice(0, 200), contact_phone: v.v.contact_phone, agent: dealAgent ?? auth.name ?? null, kind: v.v.kind, amount: p.amount, currency: 'QAR', description: v.v.description, status: 'scheduled', provider: 'myfatoorah', ref: newRef((n) => randomBytes(n)), created_by: auth.name || null, plan_id: planId, due_date: p.due, installment_no: i + 1, installments_total: parts.length }))
+    const { data, error } = await supabaseAdmin.from('re_payments').insert(rows).select(SELECT)
+    if (error) return NextResponse.json({ error: tableAbsente(error) ? 'Run migration 91 first' : 'Database error' }, { status: tableAbsente(error) ? 503 : 500 })
+    await logActivity(actor, { action: 'create', entity: 'payments', recordId: data?.[0]?.id, label: `${party} · QAR ${v.v.amount.toLocaleString('en-US')} · ${parts.length}x`, details: { plan: planId } })
+    return NextResponse.json({ ok: true, rows: (data ?? []).map(pub) })
+  }
+  if (body?.action === 'activate') {
+    if (!cfg) return NextResponse.json({ error: 'Online payment is not configured', code: 'not_configured' }, { status: 503 })
+    const s0 = site()
+    if (!siteUrlOk(s0)) return NextResponse.json({ error: 'NEXT_PUBLIC_SITE_URL must be your public https address', code: 'site_url' }, { status: 503 })
+    const l = await loadRow(body.id); if (l.err) return l.err
+    if (l.row.status !== 'scheduled') return NextResponse.json({ error: 'This installment already has a link', code: 'not_scheduled' }, { status: 409 })
+    const inv = await mf(cfg, '/v2/SendPayment', buildInvoiceBody({ name: l.row.contact_name, amount: Number(l.row.amount), ref: l.row.ref, siteUrl: s0!, lang: await agencyLang(auth.clientId), description: l.row.description }))
+    const url = inv.json?.Data?.InvoiceURL
+    if (!inv.ok || typeof url !== 'string' || !/^https:\/\//.test(url)) return NextResponse.json({ error: mfMessage(inv.json), code: 'provider' }, { status: 502 })
+    const { data, error } = await supabaseAdmin.from('re_payments').update({ status: 'pending', invoice_id: inv.json?.Data?.InvoiceId != null ? String(inv.json.Data.InvoiceId) : null, pay_url: url, updated_at: new Date().toISOString() }).eq('id', l.row.id).eq('client_id', auth.clientId).eq('status', 'scheduled').select(SELECT).maybeSingle()
+    if (error || !data) return NextResponse.json({ error: 'Update failed' }, { status: 409 })
+    await logActivity(actor, { action: 'update', entity: 'payments', recordId: data.id, label: `${data.contact_name} · QAR ${Number(data.amount).toLocaleString('en-US')} · ${data.installment_no}/${data.installments_total}`, details: { status: 'pending' } })
+    return NextResponse.json({ ok: true, row: pub(data) })
   }
 
   if (body?.action !== 'create') return NextResponse.json({ error: 'Unknown action' }, { status: 400 })

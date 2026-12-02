@@ -11,8 +11,15 @@ export async function GET(req: NextRequest) {
   const state = url.searchParams.get('state')
   const erreurGoogle = url.searchParams.get('error')
 
+  // Destination : /dashboard par defaut, /cabinet/equipe si la connexion a ete lancee depuis l'espace cabinet.
+  // Valeur d'une liste blanche (jamais une URL fournie par l'appelant).
+  let chemin = '/dashboard'
+  try {
+    if (state && JSON.parse(Buffer.from(state, 'base64url').toString()).retour === 'cabinet') chemin = '/cabinet/equipe'
+  } catch {}
+
   const redirigerVersDashboard = (statut: 'succes' | 'erreur', message?: string) => {
-    const dest = new URL(`${SITE_URL}/dashboard`)
+    const dest = new URL(`${SITE_URL}${chemin}`)
     dest.searchParams.set('google_calendar', statut)
     if (message) dest.searchParams.set('message', message)
     return NextResponse.redirect(dest)

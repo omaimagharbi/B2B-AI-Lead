@@ -3,7 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { contexteImmo } from '@/lib/immo-os/ctx'
 import { isManager } from '@/lib/immo-os/permissions'
 import { isUuid, tableAbsente } from '@/lib/immo-os/server'
-import { MAX_MARKET_ROWS, summarizeMarket, type MarketRow } from '@/lib/immo-os/market-import'
+import { FEED_FREQ, MAX_MARKET_ROWS, benchmarks, isSafeFeedUrl, marketTrend, summarizeMarket, type MarketRow } from '@/lib/immo-os/market-import'
+import { runFeed, type Feed } from '@/lib/immo-os/market-feed'
 import { logActivity } from '@/lib/immo-os/activity'
 
 // Lot 8 (n°74) : donnees de marche importees par fichier. /api/immo?r=market-import
@@ -11,11 +12,12 @@ import { logActivity } from '@/lib/immo-os/activity'
 export async function GET(req: NextRequest) {
   const auth = await contexteImmo(req)
   if (auth.erreur) return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
-  const { data, error } = await supabaseAdmin.from('re_market_data').select('import_id, source, source_url, as_of, area, type, listing, price, size_m2, imported_by, created_at').eq('client_id', auth.clientId).limit(20000)
+  const { data, error } = await supabaseAdmin.from('re_market_data').select('import_id, source, source_url, as_of, area, type, listing, price, size_m2, txn_date, imported_by, created_at').eq('client_id', auth.clientId).limit(20000)
   if (error) return NextResponse.json({ imports: [], stats: [], missing: tableAbsente(error) })
   const by = new Map<string, any>()
   for (const r of data ?? []) { const e = by.get(r.import_id) ?? { import_id: r.import_id, source: r.source, source_url: r.source_url, as_of: r.as_of, imported_by: r.imported_by, created_at: r.created_at, rows: 0 }; e.rows++; by.set(r.import_id, e) }
-  return NextResponse.json({ imports: Array.from(by.values()).sort((a, b) => b.created_at.localeCompare(a.created_at)), stats: summarizeMarket(data ?? []).slice(0, 40) })
+  const { data: feeds } = await supabaseAdmin.from('re_market_feeds').select('id, source, url, frequency, last_run, last_status, last_rows').eq('client_id', auth.clientId).order('created_at', { ascending: false })
+  return NextResponse.json({ imports: Array.from(by.values()).sort((a, b) => b.created_at.localeCompare(a.created_at)), stats: summarizeMarket(data ?? []).slice(0, 40), bench: benchmarks(data ?? []).slice(0, 120), trend: marketTrend(data ?? []), feeds: feeds ?? [] })
 }
 
 export async function POST(req: NextRequest) {
@@ -30,6 +32,33 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
     await logActivity(who, { action: 'delete', entity: 'market', label: 'market import' })
     return NextResponse.json({ ok: true })
+  }
+  // --- lot 10 : flux automatique (gestionnaires) ---
+  if (b.action === 'feed_save') {
+    const src = typeof b.source === 'string' ? b.source.trim().slice(0, 120) : ''
+    const url = typeof b.url === 'string' ? b.url.trim().slice(0, 500) : ''
+    if (src.length < 2) return NextResponse.json({ error: 'The source of the data is required (who published these figures?)' }, { status: 400 })
+    if (!isSafeFeedUrl(url)) return NextResponse.json({ error: 'The link must be a public https address of a CSV file' }, { status: 400 })
+    const frequency = (FEED_FREQ as readonly string[]).includes(b.frequency) ? b.frequency : 'weekly'
+    const { count } = await supabaseAdmin.from('re_market_feeds').select('id', { count: 'exact', head: true }).eq('client_id', auth.clientId)
+    if ((count ?? 0) >= 5) return NextResponse.json({ error: 'Maximum 5 automatic feeds' }, { status: 400 })
+    const { data: f, error } = await supabaseAdmin.from('re_market_feeds').insert({ client_id: auth.clientId, source: src, url, frequency, created_by: auth.name || null }).select('id, client_id, source, url, frequency, last_run').single()
+    if (error) return NextResponse.json({ error: tableAbsente(error) ? 'Run migration 91 first' : error.message }, { status: tableAbsente(error) ? 503 : 400 })
+    await logActivity(who, { action: 'create', entity: 'market', label: `feed · ${src}` })
+    const out = await runFeed(f as Feed)
+    return NextResponse.json({ ok: true, id: f.id, run: out })
+  }
+  if (b.action === 'feed_run' || b.action === 'feed_delete') {
+    if (!isUuid(b.id)) return NextResponse.json({ error: 'id required' }, { status: 400 })
+    const { data: f } = await supabaseAdmin.from('re_market_feeds').select('id, client_id, source, url, frequency, last_run').eq('id', b.id).eq('client_id', auth.clientId).maybeSingle()
+    if (!f) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    if (b.action === 'feed_delete') {
+      await supabaseAdmin.from('re_market_data').delete().eq('client_id', auth.clientId).eq('feed_id', f.id)
+      await supabaseAdmin.from('re_market_feeds').delete().eq('id', f.id).eq('client_id', auth.clientId)
+      await logActivity(who, { action: 'delete', entity: 'market', label: `feed · ${f.source}` })
+      return NextResponse.json({ ok: true })
+    }
+    return NextResponse.json({ ok: true, run: await runFeed(f as Feed) })
   }
   const source = typeof b.source === 'string' ? b.source.trim().slice(0, 120) : ''
   if (source.length < 2) return NextResponse.json({ error: 'The source of the data is required (who published these figures?)' }, { status: 400 })

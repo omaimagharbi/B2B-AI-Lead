@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { envoyerWhatsapp, envoyerEmail } from '@/lib/notifications'
 import { canalParPays } from '@/lib/pays'
 import { logErreur } from '@/lib/erreurs'
+import { authentifierClientUser } from '@/lib/auth-api'
 import { traduireRapportSiNecessaire, messageNotificationParLangue, type LangueRapport } from '@/lib/traduction'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
@@ -11,6 +12,12 @@ type PackInput = { nom: string; prix_indicatif: number; description: string }
 
 export async function POST(req: NextRequest) {
   try {
+    // Securite : seul un utilisateur connecte peut valider, et uniquement un diagnostic de son cabinet.
+    const auth = await authentifierClientUser(req)
+    if (auth.erreur) {
+      return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
+    }
+
     const { diagnostic_id, json_expert_valide, packs, commentaire_expert, langue_rapport } = (await req.json()) as {
       diagnostic_id: string
       json_expert_valide: {
@@ -39,7 +46,8 @@ export async function POST(req: NextRequest) {
       .eq('id', diagnostic_id)
       .single()
 
-    if (diagError || !diagnostic) {
+    // Diagnostic d'un autre cabinet : meme reponse qu'un diagnostic inexistant
+    if (diagError || !diagnostic || diagnostic.client_id !== auth.clientId) {
       return NextResponse.json({ error: 'Diagnostic introuvable' }, { status: 404 })
     }
 

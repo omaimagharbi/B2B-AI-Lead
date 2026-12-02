@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Database, Trash2 } from 'lucide-react'
+import { Database, Trash2, RefreshCw, Rss } from 'lucide-react'
 import { useImmo } from '@/lib/immo-os/store'
 import { Btn, Card, CardTitle, Field } from '@/lib/immo-os/ui'
 import { isManager } from '@/lib/immo-os/permissions'
@@ -9,6 +9,7 @@ import { parseMarketCsv, type MarketStat } from '@/lib/immo-os/market-import'
 import { qar } from '@/lib/immo-os/helpers'
 
 // n°74 : import de donnees de marche par fichier CSV. La SOURCE est obligatoire et reste affichee a cote des chiffres.
+type Feed = { id: string; source: string; url: string; frequency: string; last_run: string | null; last_status: string | null; last_rows: number | null }
 type Imp = { import_id: string; source: string; source_url: string | null; as_of: string | null; rows: number; created_at: string }
 
 export default function ExternalMarket() {
@@ -19,7 +20,9 @@ export default function ExternalMarket() {
   const [src, setSrc] = useState(''), [url, setUrl] = useState(''), [asOf, setAsOf] = useState('')
   const [parsed, setParsed] = useState<ReturnType<typeof parseMarketCsv> | null>(null)
   const [busy, setBusy] = useState(false)
-  const load = () => callApi('/api/immo?r=market-import').then((r) => { if (r.ok) { setImports(r.json.imports); setStats(r.json.stats) } })
+  const [feeds, setFeeds] = useState<Feed[]>([])
+  const [fSrc, setFSrc] = useState(''), [fUrl, setFUrl] = useState(''), [fFreq, setFFreq] = useState('weekly')
+  const load = () => callApi('/api/immo?r=market-import').then((r) => { if (r.ok) { setImports(r.json.imports); setStats(r.json.stats); setFeeds(r.json.feeds ?? []) } })
   useEffect(() => { if (mode === 'live') load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [mode])
 
   // Prix au m2 de VOS biens par zone, pour comparer avec le marche externe
@@ -39,6 +42,16 @@ export default function ExternalMarket() {
     if (!r.ok) return notify(r.json?.error ?? t('xm.import_failed'), 'err')
     notify(tf('mkx.done', { n: r.json.rows })); setParsed(null); setSrc(''); setUrl(''); setAsOf(''); load()
   }
+  const addFeed = async () => {
+    if (fSrc.trim().length < 2) return notify(t('mkx.nosource'), 'err')
+    setBusy(true)
+    const r = await callApi('/api/immo?r=market-import', { method: 'POST', body: JSON.stringify({ action: 'feed_save', source: fSrc, url: fUrl, frequency: fFreq }) })
+    setBusy(false)
+    if (!r.ok) return notify(r.json?.error ?? t('xm.import_failed'), 'err')
+    notify(r.json.run?.ok ? tf('mkx.done', { n: r.json.run.rows }) : `${t('mkf.failed')}: ${r.json.run?.status ?? ''}`, r.json.run?.ok ? undefined : 'err'); setFSrc(''); setFUrl(''); load()
+  }
+  const runFeed = async (id: string) => { setBusy(true); const r = await callApi('/api/immo?r=market-import', { method: 'POST', body: JSON.stringify({ action: 'feed_run', id }) }); setBusy(false); if (r.ok) notify(r.json.run?.ok ? tf('mkx.done', { n: r.json.run.rows }) : `${t('mkf.failed')}: ${r.json.run?.status ?? ''}`, r.json.run?.ok ? undefined : 'err'); load() }
+  const delFeed = async (id: string) => { if (window.confirm(t('mkf.delete.confirm')) && (await callApi('/api/immo?r=market-import', { method: 'POST', body: JSON.stringify({ action: 'feed_delete', id }) })).ok) load() }
   const del = async (id: string) => { if (window.confirm(t('mkx.delete.confirm')) && (await callApi('/api/immo?r=market-import', { method: 'POST', body: JSON.stringify({ action: 'delete_import', import_id: id }) })).ok) load() }
 
   return (
@@ -64,6 +77,25 @@ export default function ExternalMarket() {
               )}
             </div>
           ) : <div className="t-muted">{t('mkx.managers')}</div>}
+          <div className="grid gap-2" style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+            <div className="imo-label flex items-center gap-1.5"><Rss size={14} /> {t('mkf.title')}</div>
+            <div className="t-muted">{t('mkf.help')}</div>
+            {manager && (
+              <div className="grid gap-2 sm:grid-cols-4">
+                <input className="imo-input" placeholder={`${t('mkx.source')} *`} aria-label={t('mkx.source')} maxLength={120} value={fSrc} onChange={(e) => setFSrc(e.target.value)} />
+                <input className="imo-input sm:col-span-2" dir="ltr" placeholder="https://…/data.csv" aria-label={t('mkf.url')} value={fUrl} onChange={(e) => setFUrl(e.target.value)} />
+                <select className="imo-select" value={fFreq} onChange={(e) => setFFreq(e.target.value)} aria-label={t('mkf.freq')}>{['daily', 'weekly', 'monthly'].map((f) => <option key={f} value={f}>{t('mkf.' + f)}</option>)}</select>
+                <div className="sm:col-span-4"><Btn kind="primary" disabled={busy || fSrc.trim().length < 2 || !/^https:\/\//i.test(fUrl.trim())} onClick={addFeed}><Rss size={14} /> {t('mkf.add')}</Btn></div>
+              </div>
+            )}
+            {feeds.length === 0 && <div className="t-muted">{t('mkf.none')}</div>}
+            {feeds.map((f) => (
+              <div key={f.id} className="flex items-center gap-2 flex-wrap" style={{ borderTop: '1px solid var(--border)', paddingTop: 6 }}>
+                <span><b>{f.source}</b> <span className="t-muted">· {t('mkf.' + f.frequency)} · {f.last_run ? `${new Date(f.last_run).toLocaleDateString(lang)} · ${f.last_status === 'ok' ? `${f.last_rows} ${t('mkx.count')}` : `${t('mkf.failed')} (${f.last_status})`}` : t('mkf.never')}</span></span>
+                {manager && <span className="ms-auto flex gap-1.5"><Btn style={{ padding: '2px 8px', fontSize: 12 }} disabled={busy} onClick={() => runFeed(f.id)} aria-label={t('mkf.run')} title={t('mkf.run')}><RefreshCw size={12} /></Btn><Btn kind="danger" style={{ padding: '2px 8px', fontSize: 12 }} onClick={() => delFeed(f.id)} aria-label={t('mkx.delete')} title={t('mkx.delete')}><Trash2 size={12} /></Btn></span>}
+              </div>
+            ))}
+          </div>
           {imports && imports.length === 0 && <div className="t-muted">{t('mkx.none')}</div>}
           {imports && imports.length > 0 && (
             <div className="grid gap-1.5">

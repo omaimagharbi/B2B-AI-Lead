@@ -60,12 +60,14 @@ export type OutcomeCode = 'callback' | 'viewing_booked' | 'offer_made' | 'info_s
 export type Outcome = { id: string; contact_name: string; contact_phone?: string | null; outcome: OutcomeCode; note?: string | null; agent?: string | null; created_at: string }
 // Lot 9 : paiement en ligne (lien de paiement hebergé par MyFatoorah). Aucune donnee de carte chez nous.
 export type PaymentKind = 'deposit' | 'commission' | 'rent' | 'service' | 'other'
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'expired'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'expired' | 'scheduled'
 export type Payment = {
   id: string; deal_id?: string | null; contact_name: string; contact_phone?: string | null; agent?: string | null
   kind: PaymentKind; amount: number; currency: 'QAR'; description?: string | null; status: PaymentStatus
   pay_url?: string | null; paid_at?: string | null; created_at: string; created_by?: string | null
+  plan_id?: string | null; due_date?: string | null; installment_no?: number | null; installments_total?: number | null // lot 10
 }
+export type Refund = { id: string; payment_id: string; amount: number; comment?: string | null; status: 'requested' | 'done' | 'failed'; provider_reference?: string | null; created_by?: string | null; created_at: string }
 export const PAYMENT_KINDS: PaymentKind[] = ['deposit', 'commission', 'rent', 'service', 'other']
 export type Send = { id: string; property_id?: string | null; property_title?: string | null; contact_name: string; contact_phone?: string | null; agent?: string | null; channel?: string | null; created_at: string }
 export type StageEvent = { id: string; kind: 'lead' | 'deal'; record_id: string; record_name?: string | null; from_status?: string | null; to_status: string; by_name?: string | null; auto?: string[] | null; created_at: string }
@@ -107,7 +109,7 @@ export const ENTITIES: Record<Entity, { table: string; fields: string[] }> = {
   // sends et stages sont ecrits par le serveur uniquement (api/whatsapp.ts, api/deal-steps.ts) : lecture seule depuis le navigateur
   sends: { table: 're_sends', fields: ['property_id', 'property_title', 'contact_name', 'contact_phone', 'agent', 'channel'] },
   // Lot 9 : paiements en ligne, ecrits par le serveur uniquement (api/payments.ts)
-  payments: { table: 're_payments', fields: ['deal_id', 'contact_name', 'contact_phone', 'agent', 'kind', 'amount', 'currency', 'description', 'status', 'pay_url', 'paid_at'] },
+  payments: { table: 're_payments', fields: ['deal_id', 'contact_name', 'contact_phone', 'agent', 'kind', 'amount', 'currency', 'description', 'status', 'pay_url', 'paid_at', 'plan_id', 'due_date', 'installment_no', 'installments_total'] },
   stages: { table: 're_stages', fields: ['kind', 'record_id', 'record_name', 'from_status', 'to_status', 'by_name', 'auto'] },
 }
 export const SERVER_ONLY_ENTITIES: Entity[] = ['sends', 'stages', 'payments']

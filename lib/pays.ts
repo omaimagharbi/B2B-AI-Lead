@@ -18,6 +18,34 @@ export const PAYS_DISPONIBLES = [
   { code: 'SN', nom: 'Sénégal' },
   { code: 'CH', nom: 'Suisse' },
   { code: 'TN', nom: 'Tunisie' },
+  // Ajouts Cabinet OS (pays supplementaires du ciblage)
+  { code: 'KW', nom: "Koweït" },
+  { code: 'BH', nom: "Bahreïn" },
+  { code: 'OM', nom: "Oman" },
+  { code: 'JO', nom: "Jordanie" },
+  { code: 'LB', nom: "Liban" },
+  { code: 'EG', nom: "Égypte" },
+  { code: 'LY', nom: "Libye" },
+  { code: 'MR', nom: "Mauritanie" },
+  { code: 'ML', nom: "Mali" },
+  { code: 'CM', nom: "Cameroun" },
+  { code: 'NG', nom: "Nigeria" },
+  { code: 'GH', nom: "Ghana" },
+  { code: 'KE', nom: "Kenya" },
+  { code: 'ZA', nom: "Afrique du Sud" },
+  { code: 'TR', nom: "Turquie" },
+  { code: 'PT', nom: "Portugal" },
+  { code: 'IE', nom: "Irlande" },
+  { code: 'IQ', nom: "Irak" },
+  { code: 'BR', nom: "Brésil" },
+  { code: 'CN', nom: "Chine" },
+  { code: 'IN', nom: "Inde" },
+  { code: 'JP', nom: "Japon" },
+  { code: 'SG', nom: "Singapour" },
+  { code: 'MY', nom: "Malaisie" },
+  { code: 'ID', nom: "Indonésie" },
+  { code: 'PK', nom: "Pakistan" },
+  { code: 'RU', nom: "Russie" },
 ].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
 
 export type CodePays = string
@@ -26,7 +54,7 @@ export type Zone = 'tunisie' | 'golfe' | 'reste'
 // Regroupement en 3 zones (version light validee pour le Sprint 2 : pas les
 // 4 zones fines des notes d'origine, juste ce qui change vraiment le
 // comportement commercial aujourd'hui).
-const PAYS_GOLFE = new Set(['SA', 'AE', 'QA'])
+const PAYS_GOLFE = new Set(['SA', 'AE', 'QA', 'KW', 'BH', 'OM'])
 
 export function zonePourPays(countryCode: string | null | undefined): Zone {
   if (!countryCode) return 'reste'

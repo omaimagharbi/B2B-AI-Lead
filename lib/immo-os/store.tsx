@@ -50,6 +50,7 @@ type Ctx = {
   // Lot 9 : paiement en ligne (lien MyFatoorah en reel ; simulation locale en mode demo)
   createPayment: (input: { deal_id?: string | null; kind: PaymentKind; amount: number; description?: string; contact_name?: string; contact_phone?: string | null }) => Promise<Payment | null>
   refreshPayment: (id: string) => Promise<void>
+  payAction: (body: Record<string, unknown>) => Promise<any | null> // lot 10 : annuler, rembourser, echeancier, activer une echeance
   simulatePaid: (id: string) => void
   update: (e: Entity, id: string, patch: Record<string, unknown>) => Promise<void>
   remove: (e: Entity, id: string) => Promise<void>
@@ -248,6 +249,19 @@ export function ImmoProvider({ children }: { children: ReactNode }) {
     if (!res.ok) return notify(res.json?.code === 'not_configured' ? t('pay.err.not_configured') : (res.json?.error ?? t('xm.update_failed')), 'err')
     setData((d) => ({ ...d, payments: (d.payments ?? []).map((p) => (p.id === id ? { ...p, ...res.json.row } : p)) }))
     notify(res.json.changed ? t('pay.refreshed_changed') : t('pay.refreshed'))
+  }
+  // Lot 10 (O92) : actions de paiement reservees au mode reel (annulation, remboursement, echeancier, activation d'une echeance)
+  const payAction: Ctx['payAction'] = async (body) => {
+    if (mode === 'demo') { notify(t('pay.live_only'), 'err'); return null }
+    const res = await api('/api/immo?r=payments', { method: 'POST', body: JSON.stringify(body) })
+    if (!res.ok) {
+      const c = res.json?.code
+      notify(c === 'not_configured' ? t('pay.err.not_configured') : c === 'site_url' ? t('pay.err.site_url') : c === 'provider' ? `${t('pay.err.provider')}: ${res.json?.error ?? ''}` : (res.json?.error ?? t('xm.update_failed')), 'err')
+      return null
+    }
+    const rows: Payment[] = res.json.rows ?? (res.json.row ? [res.json.row] : [])
+    if (rows.length) setData((d) => { const ids = new Set(rows.map((r) => r.id)); const old = new Map((d.payments ?? []).map((p) => [p.id, p])); return { ...d, payments: [...rows.map((r) => ({ ...old.get(r.id), ...r })), ...(d.payments ?? []).filter((p) => !ids.has(p.id))] } })
+    return res.json
   }
   // Mode demo uniquement : simule le retour « paye » de la page MyFatoorah
   const simulatePaid: Ctx['simulatePaid'] = (id) => {
@@ -492,7 +506,7 @@ export function ImmoProvider({ children }: { children: ReactNode }) {
 
   return (
     <C.Provider
-      value={{ mode, data, agency, clientId, canDelete: isManager(me?.role), aiUsage, aiModel, logo, me, team, agents, liveEmpty, dark, toggleDark, lang, setLang, t, tf, activeAgents, charter, acceptCharter, reassignLeads, inviteMember, removeMember, setMemberMenus, loadActivity, lastActivity, loadAssignments, create, createPayment, refreshPayment, simulatePaid, update, remove, seedLive, resetDemo, sendWhatsapp, ai, uploadPhoto, uploadChatFile, callApi: api, reload, notify, toasts }}
+      value={{ mode, data, agency, clientId, canDelete: isManager(me?.role), aiUsage, aiModel, logo, me, team, agents, liveEmpty, dark, toggleDark, lang, setLang, t, tf, activeAgents, charter, acceptCharter, reassignLeads, inviteMember, removeMember, setMemberMenus, loadActivity, lastActivity, loadAssignments, create, createPayment, refreshPayment, payAction, simulatePaid, update, remove, seedLive, resetDemo, sendWhatsapp, ai, uploadPhoto, uploadChatFile, callApi: api, reload, notify, toasts }}
     >
       {children}
     </C.Provider>

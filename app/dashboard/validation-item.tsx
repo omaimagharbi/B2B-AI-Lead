@@ -1,5 +1,6 @@
 'use client'
 
+import { enteteJsonAuth } from '@/lib/auth-headers'
 import { useState } from 'react'
 import RichTextEditor from '@/components/RichTextEditor'
 import { traduire, type Langue } from '@/lib/i18n'
@@ -90,7 +91,7 @@ export default function ValidationItem({
     try {
       const res = await fetch('/api/diagnostic/validate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await enteteJsonAuth(),
         body: JSON.stringify({
           diagnostic_id: diagnostic.id,
           json_expert_valide: {

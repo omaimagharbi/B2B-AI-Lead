@@ -383,6 +383,25 @@ ${
 }
 `.trim()
 
+    // Cabinet OS : l'historique des sessions realisees (table sessions_formation, migration 85) est une source
+    // d'information de la strategie. Sans effet si la table n'existe pas ou reste vide.
+    let resumeSessions = ''
+    {
+      const { data: sess, error: errSess } = await supabaseAdmin
+        .from('sessions_formation')
+        .select('titre, type_service, inscrits, places, satisfaction')
+        .eq('client_id', clientUser.client_id)
+        .eq('statut', 'terminee')
+        .order('date_session', { ascending: false })
+        .limit(20)
+      if (!errSess && sess && sess.length > 0) {
+        const lignes = sess.map(
+          (x) => `${x.titre} (${x.type_service}) : ${x.inscrits}/${x.places} inscrits${x.satisfaction != null ? `, satisfaction ${x.satisfaction}/5` : ''}`
+        )
+        resumeSessions = `Historique des sessions réalisées (remplissage et satisfaction, pour dire quels services pousser en priorité) : ${lignes.join(' ; ')}.`
+      }
+    }
+
     const resumeMarketing = [
       parThemeMarketing.length > 0
         ? `Thèmes de contenu marketing déjà générés, par fréquence : ${parThemeMarketing
@@ -395,6 +414,7 @@ ${
       clientData?.idees_recues_marche
         ? `Idée reçue du marché à contrer en priorité via du contenu de type "matrice de contre-objection" (thought leadership) : ${clientData.idees_recues_marche}`
         : '',
+      resumeSessions,
     ]
       .filter(Boolean)
       .join('\n')

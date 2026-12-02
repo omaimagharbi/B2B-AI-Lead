@@ -14,6 +14,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Non autorisé' }, { status: 403 })
   }
 
+  // Retour apres l'autorisation Google : par defaut le dashboard classique, ou l'espace cabinet si demande.
+  const corps = await req.json().catch(() => ({}))
+  const retour = corps?.retour === 'cabinet' ? 'cabinet' : undefined
+
   const clientId = process.env.GOOGLE_CALENDAR_CLIENT_ID
   if (!clientId) {
     return NextResponse.json(
@@ -29,7 +33,7 @@ export async function POST(req: NextRequest) {
     .update({ google_calendar_oauth_state: nonce })
     .eq('id', auth.clientId)
 
-  const state = Buffer.from(JSON.stringify({ clientId: auth.clientId, nonce })).toString('base64url')
+  const state = Buffer.from(JSON.stringify({ clientId: auth.clientId, nonce, retour })).toString('base64url')
   const redirectUri = `${SITE_URL}/api/calendrier/google/callback`
   const url = urlAutorisationGoogle(clientId, redirectUri, state)
 

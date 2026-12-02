@@ -3,13 +3,14 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { envoyerWhatsapp, envoyerEmail, construireMessage } from '@/lib/notifications'
 import { canalParPays } from '@/lib/pays'
 import { logErreur } from '@/lib/erreurs'
+import { authentifierClientUser } from '@/lib/auth-api'
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 const LIMITE_PACKS_ESSAI_GRATUIT = 3
 
 export async function POST(req: NextRequest) {
   try {
-    const { target_id, type_envoi, canal_force, previsualiser, diagnostic_id_existant, message_final } =
+    const { target_id, type_envoi, canal_force, previsualiser, diagnostic_id_existant, message_final, relance_diagnostic } =
       await req.json()
     // type_envoi : 'diagnostic' (par defaut, cree un diagnostic + lien) ou 'message'
     // (envoie juste le message personnalise du cabinet, sans creer de diagnostic)
@@ -34,6 +35,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'target_id manquant' }, { status: 400 })
     }
 
+    // Securite : seul un utilisateur connecte peut declencher un envoi, et uniquement pour une cible de son cabinet.
+    const auth = await authentifierClientUser(req)
+    if (auth.erreur) {
+      return NextResponse.json({ error: auth.erreur }, { status: auth.statut })
+    }
+
     const { data: target, error: targetError } = await supabaseAdmin
       .from('targets')
       .select(
@@ -42,7 +49,8 @@ export async function POST(req: NextRequest) {
       .eq('id', target_id)
       .single()
 
-    if (targetError || !target) {
+    // Cible d'un autre cabinet : meme reponse qu'une cible inexistante (on ne revele pas son existence)
+    if (targetError || !target || target.client_id !== auth.clientId) {
       return NextResponse.json({ error: 'Cible introuvable' }, { status: 404 })
     }
 
@@ -50,7 +58,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Ce prospect s\'est désinscrit' }, { status: 400 })
     }
 
-    if (target.statut !== 'nouveau') {
+    // Cabinet OS : envoi d'un diagnostic a un prospect DEJA en discussion (statut 'contacte').
+    // Cette option ne concerne que le diagnostic ; l'envoi classique (cibles 'nouveau') garde son comportement.
+    const relance = relance_diagnostic === true
+    if (relance && typeEnvoi !== 'diagnostic') {
+      return NextResponse.json({ error: 'Cette option ne concerne que le diagnostic' }, { status: 400 })
+    }
+
+    if (target.statut !== 'nouveau' && !relance) {
       return NextResponse.json({ error: 'Cette cible a deja ete contactee' }, { status: 400 })
     }
 

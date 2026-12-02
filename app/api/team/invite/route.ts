@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { randomInt } from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { envoyerEmail } from '@/lib/notifications'
 import { logActivity } from '@/lib/immo-os/activity'
@@ -10,7 +11,7 @@ function genererMotDePasseTemporaire(): string {
   const caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
   let mdp = ''
   for (let i = 0; i < 10; i++) {
-    mdp += caracteres[Math.floor(Math.random() * caracteres.length)]
+    mdp += caracteres[randomInt(caracteres.length)]
   }
   return mdp
 }
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Aucun cabinet associe' }, { status: 403 })
     }
 
+    // Securite : seuls le proprietaire, l'admin et le directeur commercial peuvent creer un compte ;
+    // seuls le proprietaire et l'admin peuvent nommer un directeur commercial (comme dans l'interface).
+    if (!['proprietaire', 'admin', 'directeur_commercial'].includes(clientUser.role)) {
+      return NextResponse.json({ error: 'Seul le proprietaire ou le directeur commercial peut inviter un membre' }, { status: 403 })
+    }
+    const peutNommerDirecteur = clientUser.role === 'proprietaire' || clientUser.role === 'admin'
+
     const { email, nom_complet, role } = await req.json()
     if (!email) {
       return NextResponse.json({ error: 'Email manquant' }, { status: 400 })
@@ -49,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     // Seul un role "commercial" ou "directeur commercial" peut etre attribue via
     // l'invitation - jamais "proprietaire" (reserve a la creation du cabinet).
-    const roleFinal = role === 'directeur_commercial' ? 'directeur_commercial' : 'membre'
+    const roleFinal = role === 'directeur_commercial' && peutNommerDirecteur ? 'directeur_commercial' : 'membre'
 
     const motDePasseTemporaire = genererMotDePasseTemporaire()
 

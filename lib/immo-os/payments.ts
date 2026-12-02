@@ -45,15 +45,18 @@ export function readConfig(env: Record<string, string | undefined>): MfConfig | 
 }
 
 // Corps de POST /v2/SendPayment (lien de facture, QAR). Le lien est envoye par nous (WhatsApp), pas par MyFatoorah.
-export function buildInvoiceBody(p: { name: string; amount: number; ref: string; siteUrl: string; lang: 'en' | 'ar' | 'fr'; description?: string | null }) {
+export function buildInvoiceBody(p: { name: string; amount: number; ref: string; siteUrl: string; lang: 'en' | 'ar' | 'fr'; description?: string | null; now?: number }) {
   const site = p.siteUrl.replace(/\/+$/, '')
   const cb = `${site}/api/immo?r=payments&cb=1&ref=${p.ref}`
   return {
     CustomerName: p.name.slice(0, 100) || 'Customer', NotificationOption: 'LNK', InvoiceValue: p.amount, DisplayCurrencyIso: CURRENCY,
     CallBackUrl: cb, ErrorUrl: `${cb}&err=1`, CustomerReference: p.ref, Language: p.lang === 'ar' ? 'ar' : 'en',
     ...(p.description ? { CustomerComments: p.description.slice(0, 500) } : {}),
+    // Lot 10 : le lien expire de lui-meme (parametre ExpiryDate de SendPayment) : un lien oublie ne reste pas valable indefiniment
+    ExpiryDate: new Date((p.now ?? Date.now()) + LINK_DAYS * 86400000).toISOString(),
   }
 }
+export const LINK_DAYS = 7
 export const siteUrlOk = (u: string | undefined): u is string => !!u && /^https:\/\/[^/]+/.test(u) && !/localhost|127\.0\.0\.1/.test(u)
 
 // Lecture de GetPaymentStatus : n'accepte « paid » que si TOUT concorde (statut, reference, montant). Sinon on ne bouge rien.
@@ -94,3 +97,32 @@ export function summarize(rows: { amount: number; status: PaymentStatus; kind: P
 // Total encaisse pour un deal
 export const paidForDeal = (rows: { deal_id?: string | null; amount: number; status: PaymentStatus }[], dealId: string) =>
   rows.filter((r) => r.deal_id === dealId && r.status === 'paid').reduce((s, r) => s + (Number(r.amount) || 0), 0)
+
+
+// ---- Lot 10 (O92) : remboursement, echeances, recu ------------------------------------------------------------------
+export type RefundRow = { amount: number; status: 'requested' | 'done' | 'failed' }
+// Reste remboursable d'un paiement encaisse : montant - remboursements demandes ou faits (un echec ne compte pas)
+export const refundable = (paid: number, refunds: RefundRow[]) =>
+  Math.max(0, Math.round((paid - refunds.filter((r) => r.status !== 'failed').reduce((s, r) => s + (Number(r.amount) || 0), 0)) * 100) / 100)
+// Corps de POST /v2/MakeRefund (champs verifies dans la documentation MyFatoorah). Le remboursement est une DEMANDE traitee par MyFatoorah.
+export function buildRefundBody(p: { paymentId?: string | null; invoiceId?: string | null; amount: number; comment?: string | null }) {
+  const byPayment = !!p.paymentId && /^\d{6,30}$/.test(p.paymentId)
+  return {
+    KeyType: byPayment ? 'PaymentId' : 'InvoiceId', Key: String(byPayment ? p.paymentId : p.invoiceId), RefundChargeOnCustomer: false, ServiceChargeOnCustomer: false,
+    Amount: p.amount, CurrencyIso: CURRENCY, Comment: (p.comment ?? 'Refund').slice(0, 200),
+  }
+}
+export const MAX_INSTALLMENTS = 12
+// Echeancier : montant total reparti en n parts egales (la derniere absorbe l'arrondi), une echeance par mois a partir de la date donnee.
+export function splitInstallments(total: number, n: number, firstDue: string): { amount: number; due: string }[] | null {
+  if (!Number.isInteger(n) || n < 2 || n > MAX_INSTALLMENTS || !(total > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(firstDue)) return null
+  const d0 = new Date(firstDue + 'T00:00:00Z'); if (Number.isNaN(d0.getTime())) return null
+  const base = Math.floor((total / n) * 100) / 100
+  const out: { amount: number; due: string }[] = []
+  for (let i = 0; i < n; i++) {
+    const d = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + i, 1)); const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+    d.setUTCDate(Math.min(d0.getUTCDate(), last))
+    out.push({ amount: i === n - 1 ? Math.round((total - base * (n - 1)) * 100) / 100 : base, due: d.toISOString().slice(0, 10) })
+  }
+  return out
+}

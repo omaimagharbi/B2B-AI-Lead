@@ -51,6 +51,9 @@ export default function DiagnosticPage({ params }: { params: { token: string } }
 
   // Questionnaire structure (au lieu d'une seule case libre) : de meilleures
   // reponses ici donnent un diagnostic bien plus precis a l'expert et a l'IA.
+  const [defiMajeur, setDefiMajeur] = useState('')
+  const [defiAutre, setDefiAutre] = useState('')
+  const [besoins, setBesoins] = useState<string[]>([])
   const [defi, setDefi] = useState('')
   const [depuisQuand, setDepuisQuand] = useState('')
   const [dejaEssaye, setDejaEssaye] = useState('')
@@ -121,11 +124,13 @@ export default function DiagnosticPage({ params }: { params: { token: string } }
   }
 
   const MIN_CARACTERES_DEFI = 15
-  const estValide = defi.trim().length >= MIN_CARACTERES_DEFI && depuisQuand && urgence
+  const defiMajeurChoisi = Boolean(defiMajeur || defiAutre.trim())
+  const estValide = defiMajeurChoisi && defi.trim().length >= MIN_CARACTERES_DEFI && depuisQuand && urgence
 
   const soumettre = async () => {
     if (!estValide) {
       const manques: string[] = []
+      if (!defiMajeurChoisi) manques.push(t('diag_defi_majeur_court'))
       if (defi.trim().length < MIN_CARACTERES_DEFI) {
         manques.push(
           `${t('diag_description_label_court')} (${t('diag_encore')} ${MIN_CARACTERES_DEFI - defi.trim().length} ${t('diag_caracteres_min_court')})`
@@ -145,10 +150,12 @@ export default function DiagnosticPage({ params }: { params: { token: string } }
     // francais cote donnees internes (pour le prompt IA / le cabinet), quelle
     // que soit la langue affichee au prospect.
     const probleme = [
+      ...(defiMajeur || defiAutre.trim() ? [`Défi majeur actuel : ${[defiMajeur, defiAutre.trim() ? `Autre : ${defiAutre.trim()}` : ''].filter(Boolean).join(' | ')}`] : []),
       `Défi / objectif : ${defi.trim()}`,
       `Depuis quand : ${depuisQuand}`,
       `Déjà essayé : ${dejaEssaye.trim() || 'Rien de particulier pour le moment'}`,
       `Urgence à agir : ${urgence}`,
+      ...(besoins.length > 0 ? [`Besoin exprimé : ${besoins.join(', ')}`] : []),
     ].join('\n')
 
     try {
@@ -281,6 +288,35 @@ export default function DiagnosticPage({ params }: { params: { token: string } }
 
             <div className="space-y-4">
               <div className="space-y-2">
+                <label className="block text-sm text-slate-300 font-semibold">{t('diag_defi_majeur_label')}</label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {([
+                    ['Performance & Efficacité', 'diag_defi_perf'],
+                    ['Organisation & Temps', 'diag_defi_orga'],
+                    ['Management & Cohésion', 'diag_defi_mgmt'],
+                    ['Outils & Digitalisation', 'diag_defi_outils'],
+                  ] as const).map(([valeur, cle]) => (
+                    <button
+                      key={valeur}
+                      type="button"
+                      onClick={() => setDefiMajeur(defiMajeur === valeur ? '' : valeur)}
+                      className={`text-left rounded-xl border p-4 transition ${
+                        defiMajeur === valeur ? 'border-accent bg-slate-800 text-white' : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500'
+                      }`}
+                    >
+                      {t(cle)}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={defiAutre}
+                  onChange={(e) => setDefiAutre(e.target.value)}
+                  placeholder={t('diag_defi_autre_placeholder')}
+                  className="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-white placeholder-slate-500 focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <label className="block text-sm text-slate-300">{libelleDefi}</label>
                 <textarea
                   value={defi}
@@ -333,6 +369,30 @@ export default function DiagnosticPage({ params }: { params: { token: string } }
                   <option value="Modéré, dans les prochains mois">{t('diag_modere')}</option>
                   <option value="Urgent, je veux avancer rapidement">{t('diag_urgent')}</option>
                 </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-sm text-slate-300">{t('diag_besoin_label')}</label>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ['Formation', 'diag_besoin_formation'],
+                    ['Coaching', 'diag_besoin_coaching'],
+                    ['Accompagnement', 'diag_besoin_accompagnement'],
+                    ['Conseil / Audit', 'diag_besoin_conseil'],
+                    ['Autre', 'diag_besoin_autre'],
+                    ['Je ne sais pas encore', 'diag_besoin_ne_sais_pas'],
+                  ] as const).map(([valeur, cle]) => (
+                    <label key={valeur} className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={besoins.includes(valeur)}
+                        onChange={() => setBesoins(besoins.includes(valeur) ? besoins.filter((b) => b !== valeur) : [...besoins, valeur])}
+                      />
+                      {t(cle)}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500">{t('diag_besoin_aide')}</p>
               </div>
             </div>
 

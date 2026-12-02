@@ -1,0 +1,153 @@
+/* Cabinet OS - theme isole (n'utilise pas les couleurs slate/white remappees du site) */
+.cab {
+  --bg: #F3F6FB; --card: #FFFFFF; --text: #0F2540; --muted: #66768C; --border: #E3E9F2; --soft: #F6F8FC;
+  --navy: #0B2447; --navy2: #112F5C; --gold: #C9A24B; --gold2: #E3C275; --blue: #2563EB;
+  --good: #16A34A; --warn: #F59E0B; --bad: #EF4444; --shadow: 0 1px 2px rgba(15,37,64,.05), 0 4px 14px rgba(15,37,64,.05);
+  background: var(--bg); color: var(--text); font-family: Poppins, Manrope, system-ui, sans-serif; min-height: 100vh;
+}
+.cab.cab-dark {
+  --bg: #08121F; --card: #0F2038; --text: #E8EEF7; --muted: #8FA3BD; --border: #1C3252; --soft: #0B192D; --shadow: 0 1px 2px rgba(0,0,0,.3);
+}
+.cab * { box-sizing: border-box; }
+.cab h1, .cab h2, .cab h3 { color: var(--text); margin: 0; }
+.cab-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.cab-card-pad { padding: 16px; }
+.t-muted { color: var(--muted); } .t-main { color: var(--text); }
+.cab-input, .cab-select, .cab-textarea {
+  width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+  padding: 9px 12px; font-size: 13.5px; outline: none; font-family: inherit;
+}
+.cab-input:focus, .cab-select:focus, .cab-textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,162,75,.18); }
+.cab-textarea { resize: vertical; min-height: 84px; }
+.cab-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+.cab-btn {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; transition: .15s; white-space: nowrap; font-family: inherit;
+}
+.cab-btn:hover { border-color: var(--gold); }
+.cab-btn:disabled { opacity: .55; cursor: not-allowed; }
+.cab-btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.cab-btn-primary:hover { background: #1D4ED8; border-color: #1D4ED8; }
+.cab-btn-gold { background: linear-gradient(135deg, var(--gold2), var(--gold)); border-color: var(--gold); color: #0B2447; }
+.cab-btn-danger { color: var(--bad); }
+.cab-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cab-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cab-table th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.cab-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.cab-table tr:last-child td { border-bottom: none; }
+.cab-table tbody tr:hover { background: var(--soft); }
+.cab-nav { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #C9D6EA; cursor: pointer; text-decoration: none; transition: .15s; }
+.cab-nav:hover { background: rgba(255,255,255,.07); color: #fff; }
+.cab-nav.active { background: linear-gradient(90deg, rgba(201,162,75,.95), rgba(201,162,75,.65)); color: #0B2447; font-weight: 700; }
+.cab-scroll::-webkit-scrollbar { width: 8px; height: 8px } .cab-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px }
+.cab-modal-back { position: fixed; inset: 0; background: rgba(5,12,25,.55); z-index: 80; display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px; overflow-y: auto; }
+.cab-bubble-in { background: var(--soft); border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+.cab-bubble-out { background: #DCF8C6; color: #0F2540; border-radius: 14px 14px 4px 14px; }
+.cab-dark .cab-bubble-out { background: #1F5C3A; color: #E8F7EE; }
+.cab-ai { background: linear-gradient(160deg, #0B2447, #123B73); color: #E8EEF7; border-radius: 14px; }
+.cab-kanban-col.drag-over { outline: 2px dashed var(--gold); }
+@keyframes cab-pulse { 0%,100% { opacity: .35 } 50% { opacity: 1 } }
+.cab-dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin: 0 2px; animation: cab-pulse 1s infinite; }
+.cab-dots span:nth-child(2) { animation-delay: .2s } .cab-dots span:nth-child(3) { animation-delay: .4s }
+@media (max-width: 1024px) { .cab-sidebar { position: fixed; z-index: 70; transform: translateX(-100%); transition: .2s; height: 100vh; } .cab[dir=rtl] .cab-sidebar { transform: translateX(100%); } .cab-sidebar.open, .cab[dir=rtl] .cab-sidebar.open { transform: none; } }
+.cab[dir=rtl] .cab-table th { text-align: right; }
+
+/* En-tete : la skyline reste STRICTEMENT derriere les controles (sinon elle les recouvre et ils paraissent delaves) */
+.cab-hd-sky { z-index: 0; }
+.cab-hd > :not(.cab-hd-sky) { position: relative; z-index: 1; }
+.cab-hd select, .cab-hd button { cursor: pointer; }
+/* Menu de gauche fixe sur grand ecran : reste visible quand on fait defiler la page */
+@media (min-width: 1025px) { .cab-sidebar { position: sticky; top: 0; height: 100vh; align-self: flex-start; overflow-y: auto; } }
+
+/* Menu de gauche : tous les elements restent visibles ; sur les ecrans peu hauts on compacte, puis le menu defile en entier */
+@media (min-width: 1025px) and (max-height: 860px) { .cab-nav { padding-top: 7px; padding-bottom: 7px; } .cab-side-sky { display: none; } }
+@media (min-width: 1025px) and (max-height: 700px) { .cab-nav { padding-top: 5px; padding-bottom: 5px; font-size: 13px; } }
+
+/* ---- Cabinet OS : ajouts propres a cet espace ---- */
+.cab-hot { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cab-kcol { background: var(--soft); border: 1px solid var(--border); border-radius: 14px; padding: 10px; min-width: 244px; width: 244px; flex: none; }
+.cab-kcol.drag-over { outline: 2px dashed var(--gold); background: rgba(201,162,75,.08); }
+.cab-kcard { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12.5px; cursor: grab; }
+.cab-kcard:hover { border-color: var(--gold); }
+.cab-kcard.dragging { opacity: .4; }
+.cab-chip { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.cab-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.cab-bar { height: 5px; border-radius: 9px; background: var(--border); overflow: hidden; }
+.cab-bar > i { display: block; height: 100%; border-radius: 9px; background: var(--blue); }
+.cab-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cab-cell { min-height: 84px; border: 1px solid var(--border); border-radius: 10px; padding: 4px; font-size: 11px; cursor: pointer; background: var(--card); overflow: hidden; }
+.cab-cell:hover { border-color: var(--gold); }
+.cab-cell.today { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.cab-cell.out { opacity: .45; }
+.cab-cell i { display: block; font-style: normal; border-radius: 4px; color: #fff; padding: 1px 4px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+.cab-svc-cover { height: 92px; border-radius: 10px; display: flex; align-items: flex-end; padding: 12px; color: #fff; font-weight: 700; font-size: 17px; margin-bottom: 12px; }
+.cab-nb { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; border-radius: 999px; background: #22C55E; color: #fff; font-size: 11px; font-weight: 700; padding: 0 5px; margin-inline-start: auto; }
+.cab-grid { display: grid; gap: 16px; }
+.cab-g-kpi { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.cab-g-4 { grid-template-columns: 1.25fr 1fr 1fr 1.5fr; }
+.cab-g-3 { grid-template-columns: 2fr 1.1fr 1.2fr; }
+.cab-g-2 { grid-template-columns: 1.4fr 1fr; }
+@media (max-width: 1300px) { .cab-g-4, .cab-g-3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 800px) { .cab-g-4, .cab-g-3, .cab-g-2 { grid-template-columns: 1fr; } }
+
+/* ---- Rapport de diagnostic (apercu) ---- */
+.cab-rpt { border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; background: #fff; color: #0F2540; margin: 8px 0; }
+.cab-rpt h2, .cab-rpt h3, .cab-rpt h4 { color: #0F2540; }
+.cab-rh { background: #0F172A; color: #fff; padding: 26px 30px; border-bottom: 4px solid #10B981; }
+.cab-rh small { display: block; letter-spacing: .08em; color: #9CA3AF; font-size: 11.5px; }
+.cab-rh h2 { color: #fff; margin: 8px 0; font-size: 24px; }
+.cab-rb { padding: 22px 30px; font-size: 14px; line-height: 1.7; }
+.cab-rb h4 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 8px; border-bottom: 1px solid #E5E7EB; }
+.cab-rb p { margin: 6px 0; }
+.cab-rs { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; background: #F8FAFC; border: 1px solid #E5E7EB; border-radius: 14px; padding: 18px; align-items: center; }
+.cab-rs b { font-size: 30px; display: block; line-height: 1.2; }
+.cab-rs small { display: block; color: #64748B; font-size: 12px; }
+.cab-rs > div:first-child { text-align: center; }
+.cab-rs > div:last-child b { font-size: 17px; }
+.cab-rk { background: #FEF2F2; border-inline-start: 4px solid #EF4444; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.cab-rk b { color: #EF4444; }
+.cab-pl { display: flex; gap: 14px; background: #FAFAFA; border: 1px solid #EEE; border-radius: 12px; padding: 14px; margin: 10px 0; }
+.cab-pl span { font-size: 24px; }
+.cab-pl p { margin: 2px 0 0; color: #475569; font-size: 13px; }
+.cab-fp { background: #ECFDF5; border: 1.5px solid #34D399; border-radius: 14px; padding: 18px; margin-top: 16px; }
+.cab-fb { background: #059669; color: #fff; border-radius: 999px; padding: 4px 14px; font-size: 12px; font-weight: 700; display: inline-block; }
+.cab-fp h3 { color: #059669; margin: 10px 0; }
+.cab-rc { border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px; background: #F8FAFC; }
+.cab-tg1 { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 6px; padding: 2px 8px; margin-bottom: 8px; }
+.cab-ur { display: inline-block; background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; }
+.cab-op { border-radius: 12px; padding: 14px; border: 1px solid; }
+.cab-rg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .cab-rg2, .cab-rs { grid-template-columns: 1fr; } }
+
+/* Menu de gauche (lot 14) : plus de barre de defilement haut/bas, toutes les categories restent visibles en bloc
+   quelle que soit la hauteur de l'ecran (les entrees se resserrent au lieu de defiler). */
+@media (min-width: 1025px) {
+  .cab-sidebar { overflow: hidden !important; scrollbar-width: none; }
+  .cab-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .cab-sidebar > nav { flex: 1 1 0; min-height: 0; }
+  .cab-sidebar > nav > .cab-nav { flex: 1 1 0; min-height: 0; max-height: 44px; padding-top: 0 !important; padding-bottom: 0 !important; }
+}
+@media (min-width: 1025px) and (max-height: 760px) {
+  .cab-sidebar > div:first-child { padding-top: 12px !important; padding-bottom: 8px !important; }
+}
+@media (min-width: 1025px) and (max-height: 620px) {
+  .cab-nav { font-size: 12.5px; }
+  .cab-nav svg { width: 16px; height: 16px; }
+}
+
+/* En-tete et menu : le theme du site redefinit la classe text-white en sombre quand le theme clair est actif.
+   Dans l'espace cabinet le blanc doit rester blanc (menu, en-tete, pastilles). */
+.cab .text-white { color: #fff !important; }
+
+/* Assistant IA : conversation + panneau « Ce que je peux faire » */
+.cab-asst-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) 330px; align-items: start; }
+@media (max-width: 1100px) { .cab-asst-grid { grid-template-columns: 1fr; } }
+.cab-asst-panel { max-height: calc(100vh - 260px); min-height: 300px; overflow-y: auto; padding-inline-end: 4px; }
+.cab-asst-item { display: block; width: 100%; text-align: start; font-size: 13px; padding: 9px 12px; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--card, #fff); color: inherit; cursor: pointer; }
+.cab-asst-item:hover { border-color: #C9A24B; background: var(--soft); }
+.cab-asst-item:disabled { opacity: .55; cursor: default; }
+
+/* Tableau de bord : vignette des services phares et puces de l'assistant */
+.cab-svc-tile { height: 74px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; color: #fff; font-weight: 700; font-size: 17px; line-height: 1.1; word-break: break-word; }
+.cab-ai-chip { font-size: 12.5px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+.cab-ai-chip:hover { background: rgba(255,255,255,.16); }

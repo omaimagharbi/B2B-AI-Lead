@@ -29,6 +29,11 @@ export async function POST(req: NextRequest) {
 
     if (!clientUser) return NextResponse.json({ error: 'Compte introuvable' }, { status: 404 })
 
+    // Securite : la boite e-mail du cabinet (et son mot de passe) ne se modifie que par la direction.
+    if (!['proprietaire', 'admin', 'directeur_commercial'].includes(clientUser.role)) {
+      return NextResponse.json({ error: 'Non autorise' }, { status: 403 })
+    }
+
     const body = await req.json()
     const { imap_host, imap_port, imap_utilisateur, imap_mot_de_passe, imap_secure, imap_actif } =
       body as {

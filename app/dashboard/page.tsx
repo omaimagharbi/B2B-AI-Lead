@@ -1,5 +1,6 @@
 'use client'
 
+import { enteteJsonAuth } from '@/lib/auth-headers'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -1757,7 +1758,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await enteteJsonAuth(),
         body: JSON.stringify({
           target_id: targetId,
           type_envoi: typeEnvoi,
@@ -1791,7 +1792,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await enteteJsonAuth(),
         body: JSON.stringify({
           target_id: targetId,
           type_envoi: typeEnvoi,
@@ -1822,7 +1823,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch('/api/outreach/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await enteteJsonAuth(),
         body: JSON.stringify({ target_id: targetId, type_envoi: 'diagnostic', canal_force: canal }),
       })
       const data = await res.json()
@@ -1861,7 +1862,7 @@ export default function DashboardPage() {
       try {
         const res = await fetch('/api/outreach/send', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await enteteJsonAuth(),
           body: JSON.stringify({ target_id: targetId, type_envoi: typeEnvoi }),
         })
         if (!res.ok) {
@@ -2789,6 +2790,8 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
+          <a href="/cabinet" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+            🎓 PiloBrain Cabinet</a>
           <a href="/immo" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
             🏢 PiloBrain Real Estate</a>
           <ThemeToggle variant="plain" />
