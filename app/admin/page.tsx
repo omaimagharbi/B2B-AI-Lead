@@ -3,6 +3,17 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { SOUS_SECTEURS_PAR_VERTICAL } from '@/lib/sous-secteurs'
+import Link from 'next/link'
+import { Activity, Bell, Bot, Building2, GraduationCap, Landmark, LayoutDashboard, Lock, Menu, PlusCircle, Users } from 'lucide-react'
+import { LogoMark } from '@/lib/cabinet-os/ui'
+import '../cabinet/cab.css'
+
+type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'sante' | 'support'
+const CARTES = [
+  { slug: 'cabinet-formation', label: 'Cabinet de formation', href: '/cabinet', color: '#7C3AED', Icon: GraduationCap },
+  { slug: 'immobilier', label: 'Real Estate', href: '/immo', color: '#0891B2', Icon: Building2 },
+  { slug: 'investisseur-incubateur', label: 'Investisseur', href: '/dashboard', color: '#F97316', Icon: Landmark },
+]
 
 type ClientAdmin = {
   id: string
@@ -37,6 +48,8 @@ export default function AdminPage() {
   const [filtreAbonnement, setFiltreAbonnement] = useState<'tous' | 'payant' | 'essai'>('tous')
   const [filtreAcces, setFiltreAcces] = useState<'tous' | 'actif' | 'inactif'>('tous')
   const [filtreVertical, setFiltreVertical] = useState<string>('tous')
+  const [section, setSection] = useState<Section>('dashboard')
+  const [menuOuvert, setMenuOuvert] = useState(false)
   const [filtreSousSecteur, setFiltreSousSecteur] = useState<string>('tous')
   const [monitoring, setMonitoring] = useState<{
     sante: Record<
@@ -677,15 +690,83 @@ export default function AdminPage() {
   })
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white px-6 py-10">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <h1 className="text-2xl font-bold">🔑 Administration — Cabinets</h1>
-          <a href="/dashboard" className="text-sm text-accent underline">
-            ← Voir mon propre dashboard cabinet
-          </a>
-        </div>
+    <div className="cab cab-dark" lang="fr">
+      <div className="flex min-h-screen">
+        <aside className={`cab-sidebar ${menuOuvert ? 'open' : ''} w-[236px] shrink-0 flex flex-col`} style={{ background: 'linear-gradient(180deg,#0B2447,#0A1C38)' }}>
+          <div className="flex items-center gap-3 px-4 pt-5 pb-3">
+            <LogoMark />
+            <div>
+              <div className="text-white font-bold text-[14px] leading-tight uppercase">PiloBrain<br />Admin</div>
+              <div style={{ color: '#E3C275', fontSize: 10.5, letterSpacing: '.14em' }}>PLATFORM CONSOLE</div>
+            </div>
+          </div>
+          <div className="px-3 pb-3">
+            <div style={{ color: '#A9BAD3', fontSize: 10.5, letterSpacing: '.12em' }} className="px-1 mb-1.5">CARTE ACTIVE</div>
+            <div className="flex flex-col gap-1">
+              {[{ slug: 'tous', label: 'Toutes les cartes', color: '#C9A24B', Icon: LayoutDashboard }, ...CARTES].map((c) => (
+                <button key={c.slug} onClick={() => setFiltreVertical(c.slug)} className="flex items-center gap-2.5 w-full text-left rounded-lg px-2 py-1.5 text-[13px]" style={{ background: filtreVertical === c.slug ? 'rgba(255,255,255,.14)' : 'transparent', color: '#fff', border: filtreVertical === c.slug ? '1px solid rgba(201,162,75,.7)' : '1px solid transparent' }}>
+                  <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0" style={{ background: c.color }}><c.Icon size={14} /></span>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <nav className="px-3 flex flex-col gap-0.5 flex-1">
+            {([
+              ['dashboard', 'Tableau de bord', LayoutDashboard],
+              ['clients', 'Cabinets clients', Users],
+              ['creer', 'Créer un cabinet', PlusCircle],
+              ['beta', 'Demandes bêta', Lock],
+              ['sante', 'Santé & coûts IA', Activity],
+              ['support', 'Chatbot support', Bot],
+            ] as [Section, string, typeof Users][]).map(([id, label, Icon]) => (
+              <button key={id} onClick={() => { setSection(id); setMenuOuvert(false) }} className={`cab-nav ${section === id ? 'active' : ''}`}>
+                <Icon size={18} />
+                <span>{label}</span>
+                {id === 'beta' && demandesBeta.filter((d) => !d.traite).length > 0 && <span className="cab-nb">{demandesBeta.filter((d) => !d.traite).length}</span>}
+              </button>
+            ))}
+          </nav>
+        </aside>
 
+        <div className="flex-1 min-w-0">
+          <header className="flex items-center gap-3 px-6 sticky top-0 z-40" style={{ height: 84, background: 'linear-gradient(90deg,#0B2447,#0F2D5C 55%,#14407F)', borderBottom: '2px solid rgba(201,162,75,.55)' }}>
+            <button className="lg:hidden text-white" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu"><Menu size={22} /></button>
+            <div className="text-white font-bold leading-tight text-[18px]">
+              Administration PiloBrain
+              <div style={{ color: '#E3C275', fontSize: 13 }}>{filtreVertical === 'tous' ? 'Toutes les cartes' : CARTES.find((c) => c.slug === filtreVertical)?.label ?? filtreVertical}</div>
+            </div>
+            <div className="flex-1" />
+            <button className="relative text-white" aria-label="Demandes bêta" onClick={() => setSection('beta')}>
+              <Bell size={20} />
+              {demandesBeta.filter((d) => !d.traite).length > 0 && <span className="absolute flex items-center justify-center text-white" style={{ top: -6, right: -6, width: 16, height: 16, borderRadius: 99, background: '#EF4444', fontSize: 10 }}>{demandesBeta.filter((d) => !d.traite).length}</span>}
+            </button>
+            <Link href="/cabinet" className="hidden md:inline text-sm text-white" style={{ opacity: 0.85 }}>← Mon espace cabinet</Link>
+          </header>
+          <main className="p-6">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {section === 'dashboard' && (
+          <div className="grid gap-3 md:grid-cols-3">
+            {CARTES.map((c) => {
+              const cl = clients.filter((x) => x.vertical_slug === c.slug)
+              return (
+                <div key={c.slug} role="button" tabIndex={0} onClick={() => { setFiltreVertical(c.slug); setSection('clients') }} onKeyDown={(e) => { if (e.key === 'Enter') { setFiltreVertical(c.slug); setSection('clients') } }} className="rounded-xl border border-slate-700 bg-slate-900 p-4 text-left cursor-pointer">
+                  <div className="flex items-center gap-3">
+                    <span className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style={{ background: c.color, color: '#fff' }}><c.Icon size={22} /></span>
+                    <div>
+                      <div className="font-semibold">{c.label}</div>
+                      <div className="text-[24px] font-bold leading-tight">{cl.length}</div>
+                      <div className="text-[12px] text-slate-400">{cl.filter((x) => x.acces_active).length} actif(s)</div>
+                    </div>
+                  </div>
+                  <Link href={c.href} onClick={(e) => e.stopPropagation()} className="text-xs underline mt-2 inline-block" style={{ color: '#E3C275' }}>Ouvrir l’espace →</Link>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {section === 'support' && (<>
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
           <p className="text-sm font-semibold">🤖 Manuel d'utilisation du chatbot support</p>
           <p className="text-xs text-slate-500">
@@ -785,7 +866,9 @@ export default function AdminPage() {
             </>
           )}
         </div>
+        </>)}
 
+        {section === 'dashboard' && (<>
         {statsGlobales && (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <div className="rounded-xl border border-slate-700 bg-slate-900 p-4">
@@ -824,7 +907,9 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+        </>)}
 
+        {section === 'sante' && (<>
         {monitoring && (
           <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
             <h2 className="font-semibold">⚙️ Console santé des intégrations</h2>
@@ -862,7 +947,9 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+        </>)}
 
+        {section === 'sante' && (<>
         {monitoring && monitoring.cout_ia_mois_en_cours.length > 0 && (
           <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
             <h2 className="font-semibold">🧮 Coût IA réel — mois en cours</h2>
@@ -891,7 +978,9 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+        </>)}
 
+        {section === 'beta' && (<>
         {demandesBeta.length > 0 && (
           <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
             <h2 className="font-semibold">
@@ -902,7 +991,7 @@ export default function AdminPage() {
               </span>
             </h2>
             <div className="space-y-2">
-              {demandesBeta.map((d) => {
+              {demandesBeta.filter((d) => filtreVertical === 'tous' || d.carte_slug === filtreVertical).map((d) => {
                 const ouverte = demandeBetaOuverte === d.id
                 return (
                   <div
@@ -982,7 +1071,9 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+        </>)}
 
+        {section === 'creer' && (<>
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
           <h2 className="font-semibold">➕ Créer un nouveau cabinet</h2>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
@@ -1058,7 +1149,9 @@ export default function AdminPage() {
             </p>
           )}
         </div>
+        </>)}
 
+        {section === 'clients' && (<>
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={filtreRecherche}
@@ -1154,7 +1247,9 @@ export default function AdminPage() {
             )}
           </div>
         )}
+        </>)}
 
+        {section === 'clients' && (<>
         <div className="space-y-3">
           {clientsFiltres.map((client) => {
             return (
@@ -1516,7 +1611,11 @@ export default function AdminPage() {
             )
           })}
         </div>
+        </>)}
       </div>
-    </main>
+          </main>
+        </div>
+      </div>
+    </div>
   )
 }
