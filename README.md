@@ -160,6 +160,16 @@ Espace pour les cabinets de formation, consulting et coaching, meme UX/UI que Re
 ### A venir
 Detection des signaux sociaux (Ciblage), Clients & apprenants, Assistant IA, Rapports. Equipe, e-mail (IMAP), WhatsApp et Google Agenda restent dans le dashboard classique. En attendant, chacune renvoie vers l'outil equivalent du dashboard classique.
 
+## V25 - Un lien par interface (Cabinet lot 19 / Real Estate lot 11)
+Un seul projet Vercel, deux liens : `cabinet.pilobrain.com` ouvre l'interface Cabinet, `immo.pilobrain.com` ouvre l'interface Real Estate. Le domaine principal (`pilobrain.com`) garde le site habituel.
+- **`middleware.ts` + `lib/space.ts`** : sur un lien d'interface, la page d'accueil `/` affiche directement cette interface (l'adresse reste `immo.pilobrain.com/`). Connexion, tableau de bord, pages de l'espace et API passent sans changement. Une page de l'AUTRE espace (par exemple `/cabinet/...` ouvert sur le lien immo) est renvoyee vers l'adresse de l'autre espace ; si elle n'est pas configuree, rien n'est bloque. Images, icones, API et fichiers internes ne sont pas touches.
+- **Reconnaissance du lien** : d'apres `NEXT_PUBLIC_CABINET_URL` et `NEXT_PUBLIC_IMMO_URL` ; sans ces variables, d'apres le premier mot du domaine (`cabinet`, `formation`, `training` / `immo`, `realestate`, `immobilier`). Le domaine racine, `www` et les adresses de test Vercel ne sont jamais un espace.
+- **Apres la connexion**, on arrive dans l'interface du lien utilise (administrateur : `/admin`). Les boutons « PiloBrain Cabinet » / « PiloBrain Real Estate » du tableau de bord et les cartes de l'administration pointent vers le bon lien ; la carte « Investisseur » pointe vers `NEXT_PUBLIC_INVEST_URL`.
+- **`lib/site-url.ts`** : les retours de connexion Meta et Google (Cabinet) utilisent l'adresse du Cabinet ; les paiements et le lien de desinscription WhatsApp (Real Estate) utilisent l'adresse Real Estate ; le reste utilise `NEXT_PUBLIC_SITE_URL` comme avant.
+- **Les connexions sont separees par lien** : on se connecte une fois sur chaque lien (le navigateur garde une session par adresse). C'est voulu : ce sont deux produits.
+- Tests : `npm run test:liens` (31 verifications du routage). Test reel fait sur le site compile avec differents noms de domaine : accueil de chaque lien, renvois, fichiers, site principal.
+- Mise en ligne pas a pas : voir `LISEZMOI-VERCEL.md`.
+
 ## Lot 6 - Clients & apprenants (cabinet)
 
 - Nouvelle page `/cabinet/clients` : apprenants (progression, presence, resultat, paiement, attestation imprimable) et clients entreprises (deduits du pipeline : etape Proposition ou plus, ou apprenant rattache).

@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { contexteImmo } from '@/lib/immo-os/ctx'
@@ -48,7 +49,7 @@ export async function POST(req: NextRequest) {
   // Lien de desinscription en pied de message (comme la prospection B2B) pour les fiches de biens
   if (property && typeof phone === 'string') {
     const token = await tokenPourNumero(auth.clientId, phone)
-    const site = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+    const site = siteUrl('immo')
     if (token && site) {
       const l: Lang = lang === 'fr' || lang === 'ar' ? lang : 'en'
       texte += `\n\n${fmt(translate(l, 'pol.stop.link'), { url: `${site}/desinscription/${token}` })}`

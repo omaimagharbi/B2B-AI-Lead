@@ -1,5 +1,6 @@
 'use client'
 
+import { spaceHome } from '@/lib/space'
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -216,7 +217,8 @@ function AuthForm() {
         estAdmin = false
       }
     }
-    router.push(estAdmin ? '/admin' : '/dashboard')
+    // Sur le lien d'un espace (cabinet. / immo.), on arrive directement dans son interface
+    router.push(estAdmin ? '/admin' : (typeof window !== 'undefined' ? spaceHome(window.location.hostname) : null) ?? '/dashboard')
   }
 
   const soumettreConnexion = async () => {

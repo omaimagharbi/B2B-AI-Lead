@@ -1,10 +1,11 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { authentifierClientUser } from '@/lib/auth-api'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { urlAutorisationGoogle } from '@/lib/google-calendar'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+const SITE_URL = siteUrl('cabinet')
 
 export async function POST(req: NextRequest) {
   const auth = await authentifierClientUser(req)

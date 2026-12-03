@@ -1,5 +1,6 @@
 'use client'
 
+import { spaceUrl } from '@/lib/space'
 import { enteteJsonAuth } from '@/lib/auth-headers'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -2790,9 +2791,9 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-          <a href="/cabinet" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+          <a href={spaceUrl('cabinet', '/cabinet')} className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
             🎓 PiloBrain Cabinet</a>
-          <a href="/immo" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+          <a href={spaceUrl('immo', '/immo')} className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
             🏢 PiloBrain Real Estate</a>
           <ThemeToggle variant="plain" />
           <a href="/dashboard/profil" className="text-sm text-slate-400 hover:text-white flex items-center gap-1.5">

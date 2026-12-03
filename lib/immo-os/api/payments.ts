@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { supabaseAdmin } from '@/lib/supabase-admin'
@@ -17,7 +18,7 @@ import type { Lang } from '@/lib/immo-os/i18n'
 const SELECT = 'id, client_id, deal_id, contact_name, contact_phone, agent, kind, amount, currency, description, status, ref, invoice_id, payment_id, pay_url, created_by, created_at, paid_at, plan_id, due_date, installment_no, installments_total'
 const PUBLIC_COLS = 'id, deal_id, contact_name, contact_phone, agent, kind, amount, currency, description, status, pay_url, paid_at, created_at, created_by'
 const same = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
-const site = () => process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '')
+const site = () => siteUrl('immo') || undefined
 
 async function mf(cfg: MfConfig, path: string, body: unknown): Promise<{ ok: boolean; json: any }> {
   const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 15000)

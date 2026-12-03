@@ -1,8 +1,9 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { GRAPH, chiffrer } from '@/lib/meta'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+const SITE_URL = siteUrl('cabinet')
 
 // Retour de Meta apres l'autorisation. Echange le code contre un jeton longue duree (chiffre, temporaire) puis renvoie vers l'espace cabinet.
 function retour(statut: 'ok' | 'erreur', message?: string) {

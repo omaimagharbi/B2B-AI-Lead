@@ -1,10 +1,11 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { authentifierClientUser } from '@/lib/auth-api'
 import { urlAutorisationMeta } from '@/lib/meta'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+const SITE_URL = siteUrl('cabinet')
 const DIRECTION = ['proprietaire', 'admin', 'directeur_commercial']
 
 // Demarre la connexion Meta : renvoie l'adresse d'autorisation (le cabinet autorise la plateforme sur sa page).

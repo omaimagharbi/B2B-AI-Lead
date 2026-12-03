@@ -1,9 +1,10 @@
+import { siteUrl } from '@/lib/site-url'
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { echangerCodeContreJetons } from '@/lib/google-calendar'
 import { logErreur } from '@/lib/erreurs'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/$/, '')
+const SITE_URL = siteUrl('cabinet')
 
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
