@@ -154,6 +154,7 @@ export const LITTERAL_EN: Record<string, string> = {
   "🔥 Réponses de prospects à traiter": "🔥 Prospect replies to handle",
   "Aucune notification pour le moment.": "No notifications for now.",
   "Mon profil": "My profile",
+  "Mes espaces": "My workspaces",
   "🧭 Stratégie": "🧭 Strategy",
   "📣 Idées marketing": "📣 Marketing ideas",
   "💡 En Tunisie, beaucoup de PME sont plus présentes sur Google Maps/Facebook que sur LinkedIn — pense à activer \"Toutes les sources\" pour maximiser la couverture.": "💡 In Tunisia, many SMEs are more present on Google Maps/Facebook than on LinkedIn — consider enabling \"All sources\" to maximize coverage.",

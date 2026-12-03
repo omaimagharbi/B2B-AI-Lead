@@ -48,17 +48,19 @@ function Frame({ children }: { children: ReactNode }) {
     <div className={`cab ${dark ? 'cab-dark' : ''}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
       <div className="flex min-h-screen">
         <aside className={`cab-sidebar ${open ? 'open' : ''} w-[236px] shrink-0 flex flex-col`} style={{ background: 'linear-gradient(180deg,#0B2447,#0A1C38)' }}>
-          <div className="flex items-center gap-3 px-4 pt-5 pb-4">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo} alt="" width={40} height={40} style={{ borderRadius: 8, objectFit: 'contain', background: '#fff' }} />
-            ) : (
-              <LogoMark />
-            )}
-            <div>
-              <div className="text-white font-bold text-[14px] leading-tight uppercase">PiloBrain<br />Cabinet</div>
-              <div style={{ color: '#E3C275', fontSize: 10.5, letterSpacing: '.14em' }}>AI CONSULTING SYSTEM</div>
-            </div>
+          <div className="px-4 pt-5 pb-4">
+            <Link href="/espaces" className="flex items-center gap-3">
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt="" width={40} height={40} style={{ borderRadius: 8, objectFit: 'contain', background: '#fff' }} />
+              ) : (
+                <LogoMark />
+              )}
+              <div>
+                <div className="text-white font-bold text-[14px] leading-tight uppercase">PiloBrain<br />Cabinet</div>
+                <div style={{ color: '#E3C275', fontSize: 10.5, letterSpacing: '.14em' }}>AI CONSULTING SYSTEM</div>
+              </div>
+            </Link>
           </div>
           <nav className="px-3 flex flex-col gap-0.5 flex-1">
             {NAV.map((n) => {
@@ -105,7 +107,7 @@ function Frame({ children }: { children: ReactNode }) {
               <option value="en" style={{ color: '#000' }}>EN</option>
               <option value="ar" style={{ color: '#000' }}>AR</option>
             </select>
-            <Link href="/dashboard" className="hidden md:inline text-sm text-white" style={{ opacity: 0.8 }}>{tr('Dashboard classique', 'Classic dashboard')}</Link>
+            <Link href="/dashboard?classic=1" className="hidden md:inline text-sm text-white" style={{ opacity: 0.8 }}>{tr('Dashboard classique', 'Classic dashboard')}</Link>
             <div className="flex items-center gap-2 text-white">
               <div className="w-[34px] h-[34px] rounded-full flex items-center justify-center font-bold text-[12px]" style={{ background: '#C9A24B' }}>{(me?.name ?? clientName).slice(0, 2).toUpperCase()}</div>
               <div className="hidden md:block leading-tight">

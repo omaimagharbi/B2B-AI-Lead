@@ -1,6 +1,5 @@
 'use client'
 
-import { spaceUrl } from '@/lib/space'
 import { enteteJsonAuth } from '@/lib/auth-headers'
 import { Fragment, useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,6 +12,7 @@ import { traduire, type Langue } from '@/lib/i18n'
 import { templatesPourVertical } from '@/lib/templates'
 import { vocabulairePourVertical, etapesPipelinePourVertical, descriptionEtape } from '@/lib/vocabulaire'
 import { labelPourSlugVertical } from '@/lib/verticals-labels'
+import { espacesDuClient } from '@/lib/espaces'
 import ValidationItem from './validation-item'
 import DropdownMultiSelect from './dropdown-multiselect'
 import ChatbotWidget from '@/components/ChatbotWidget'
@@ -229,7 +229,7 @@ export default function DashboardPage() {
   const [estHybride, setEstHybride] = useState(false)
   const [verticalSlug, setVerticalSlug] = useState('')
   // Clients de la verticale immobilier : la page d'accueil est le Real Estate OS (/immo).
-  // ?classic=1 permet de revenir a l'ancien tableau de bord (lien "Back to PiloBrain").
+  // ?classic=1 permet d'ouvrir l'ancien tableau de bord.
   useEffect(() => {
     if (verticalSlug === 'immobilier' && !new URLSearchParams(window.location.search).has('classic')) router.replace('/immo')
   }, [verticalSlug, router])
@@ -809,6 +809,14 @@ export default function DashboardPage() {
         }))
         // @ts-ignore - jointure Supabase typee dynamiquement
         const slug = clientData.verticals?.slug as string
+        // Client qui utilise Cabinet ET Real Estate : page d'accueil avec les 2 cartes (sauf ?classic=1)
+        {
+          const e = espacesDuClient((clientData as unknown as Client).verticals_autorises, slug)
+          if (e.cabinet && e.immo && !new URLSearchParams(window.location.search).has('classic')) {
+            router.replace('/espaces')
+            return
+          }
+        }
         setVerticalSlug(slug ?? '')
         setEstHybride(slug === 'cabinet-formation')
         await chargerTout(clientData.id)
@@ -2791,10 +2799,23 @@ export default function DashboardPage() {
               </div>
             )}
           </div>
-          <a href={spaceUrl('cabinet', '/cabinet')} className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
-            🎓 PiloBrain Cabinet</a>
-          <a href={spaceUrl('immo', '/immo')} className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
-            🏢 PiloBrain Real Estate</a>
+          {(() => {
+            const e = espacesDuClient(client.verticals_autorises, verticalSlug)
+            if (e.cabinet && e.immo) {
+              return (
+                <a href="/espaces" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+                  🧭 {tt('Mes espaces')}</a>
+              )
+            }
+            return (
+              <>
+                <a href="/cabinet" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+                  🎓 PiloBrain Cabinet</a>
+                <a href="/immo" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+                  🏢 PiloBrain Real Estate</a>
+              </>
+            )
+          })()}
           <ThemeToggle variant="plain" />
           <a href="/dashboard/profil" className="text-sm text-slate-400 hover:text-white flex items-center gap-1.5">
             <User size={15} /> {tt("Mon profil")}</a>

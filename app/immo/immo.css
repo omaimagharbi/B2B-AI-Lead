@@ -62,3 +62,21 @@
 /* Menu de gauche : tous les elements restent visibles ; sur les ecrans peu hauts on compacte, puis le menu defile en entier */
 @media (min-width: 1025px) and (max-height: 860px) { .imo-nav { padding-top: 7px; padding-bottom: 7px; } .imo-side-sky { display: none; } }
 @media (min-width: 1025px) and (max-height: 700px) { .imo-nav { padding-top: 5px; padding-bottom: 5px; font-size: 13px; } }
+
+/* Menu de gauche (comme la maquette) : plus de barre de defilement, toutes les categories restent visibles en bloc quelle que soit la hauteur de l'ecran */
+@media (min-width: 1025px) {
+  .imo-sidebar { overflow: hidden !important; scrollbar-width: none; -ms-overflow-style: none; }
+  .imo-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .imo-sidebar > nav { flex: 1 1 0 !important; min-height: 0; }
+  .imo-sidebar > nav > .imo-nav { flex: 1 1 0; min-height: 0; max-height: 41px; padding-top: 0 !important; padding-bottom: 0 !important; }
+  .imo-sidebar > .imo-side-sky { flex: 0 1 118px !important; min-height: 0; }
+}
+@media (min-width: 1025px) and (max-height: 860px) {
+  .imo-sidebar { padding-bottom: 58px; }
+  .imo-sidebar > div:first-child { padding-top: 12px !important; padding-bottom: 8px !important; }
+}
+@media (min-width: 1025px) and (max-height: 620px) {
+  .imo-sidebar > nav > .imo-nav { font-size: 12.5px; }
+  .imo-sidebar > nav > .imo-nav svg { width: 16px; height: 16px; }
+}
+.imo .grid > *, .imo main > * { min-width: 0; }

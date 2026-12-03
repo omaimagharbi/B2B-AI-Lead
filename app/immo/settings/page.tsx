@@ -77,7 +77,7 @@ export default function SettingsPage() {
         </Card>
         <Card>
           <CardTitle icon={<LogOut size={17} />} title={t('x38.session')} />
-          <div className="flex gap-2"><Btn onClick={() => router.push('/dashboard')}>{t('back')}</Btn><Btn kind="danger" onClick={async () => { await supabase.auth.signOut(); router.replace('/auth') }}>{t('ch.signout')}</Btn></div>
+          <div className="flex gap-2"><Btn kind="danger" onClick={async () => { await supabase.auth.signOut(); router.replace('/auth') }}>{t('ch.signout')}</Btn></div>
         </Card>
       </div>
     </div>

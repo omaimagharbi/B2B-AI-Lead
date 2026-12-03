@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Building2, Target, Users, UserSquare2, MessageCircle, Bot, Sparkles, MapPin, Megaphone, Handshake, BarChart3, UsersRound, Settings,
-  Search, Bell, Menu, Moon, Sun, LogOut, FlaskConical, CalendarDays, TrendingUp,
+  Search, Bell, Menu, Moon, Sun, FlaskConical, CalendarDays, TrendingUp,
 } from 'lucide-react'
 import { ImmoProvider, useImmo } from '@/lib/immo-os/store'
 import { isManager } from '@/lib/immo-os/permissions'
@@ -62,12 +62,14 @@ function Frame({ children }: { children: ReactNode }) {
     <div className={`imo ${dark ? 'imo-dark' : ''}`} dir={isRtl(lang) ? 'rtl' : 'ltr'} lang={lang}>
       <div className="flex min-h-screen">
         <aside className={`imo-sidebar ${open ? 'open' : ''} w-[236px] shrink-0 flex flex-col`} style={{ background: 'linear-gradient(180deg,#0B2447,#0A1C38)', borderInlineEnd: '1px solid rgba(255,255,255,.06)' }}>
-          <div className="px-4 pt-5 pb-4 flex items-center gap-3">
-            <LogoMark size={42} />
-            <div className="min-w-0">
-              <div className="font-bold text-[14px] leading-tight uppercase" style={{ color: '#fff' }}>PiloBrain Real Estate</div>
-              <div className="text-[10.5px] tracking-[0.14em]" style={{ color: '#E3C275' }}>{t('x38.ai_operating_system')}</div>
-            </div>
+          <div className="px-4 pt-5 pb-4">
+            <Link href="/espaces" className="flex items-center gap-3">
+              <LogoMark size={42} />
+              <div className="min-w-0">
+                <div className="font-bold text-[14px] leading-tight uppercase" style={{ color: '#fff' }}>PiloBrain Real Estate</div>
+                <div className="text-[10.5px] tracking-[0.14em]" style={{ color: '#E3C275' }}>{t('x38.ai_operating_system')}</div>
+              </div>
+            </Link>
           </div>
           <nav className="px-3 flex-none flex flex-col gap-0.5">
             {NAV.filter((n) => isManager(me?.role) || !me?.hidden?.includes(n.k) || ['dashboard', 'settings'].includes(n.k)).map((n) => {
@@ -84,9 +86,6 @@ function Frame({ children }: { children: ReactNode }) {
               )
             })}
           </nav>
-          <div className="px-3 pb-2 pt-3 mt-auto">
-            <Link href="/dashboard?classic=1" className="imo-nav text-[12.5px]"><LogOut size={16} /> {t('back')}</Link>
-          </div>
           <div className="imo-side-sky relative overflow-hidden shrink-0" style={{ height: 118 }}>
             <Skyline height={92} opacity={0.9} style={{ position: 'absolute', bottom: 0, left: 0 }} />
             <div className="absolute bottom-2 left-0 right-0 text-center leading-tight">
