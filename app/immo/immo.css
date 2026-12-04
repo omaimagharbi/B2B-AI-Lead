@@ -80,3 +80,7 @@
   .imo-sidebar > nav > .imo-nav svg { width: 16px; height: 16px; }
 }
 .imo .grid > *, .imo main > * { min-width: 0; }
+
+/* Onglets Equipe & Parametres : meme rendu que le Cabinet (cab-chip) */
+.imo-chip { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; display: inline-block; }
+.imo-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { UsersRound, UserPlus, AlertTriangle, Trash2, Repeat, ChevronDown } from 'lucide-react'
+import { UserPlus, AlertTriangle, Trash2, Repeat, ChevronDown } from 'lucide-react'
 import { useImmo, type Member } from '@/lib/immo-os/store'
 import { Avatar, Badge, Btn, Card, Empty, Field, Modal, PageHead } from '@/lib/immo-os/ui'
 import { qar } from '@/lib/immo-os/helpers'
@@ -10,6 +10,7 @@ import { isManager } from '@/lib/immo-os/permissions'
 import { isActiveLead, orphanLeadsOf } from '@/lib/immo-os/orphans'
 import ReassignModal from '../reassign-modal'
 import OrphanPlan from '../orphan-plan'
+import AdminTabs from '../admin-tabs'
 import OrgChart from './org-chart'
 import ActivityLog from './activity-log'
 
@@ -21,6 +22,8 @@ export default function TeamPage() {
   const { data, team, mode, me, t, tf, create, update, inviteMember, removeMember, reassignLeads, setMemberMenus, lastActivity, activeAgents, notify } = useImmo()
   const manager = isManager(me?.role)
   const [tab, setTab] = useState<Tab>('members')
+  // /immo/team?tab=chart|log : ouvre directement l'onglet demande (depuis la page Parametres)
+  useEffect(() => { const k = new URLSearchParams(window.location.search).get('tab'); if (k === 'chart' || k === 'log') setTab(k) }, [])
   const [invite, setInvite] = useState(false)
   const [reassign, setReassign] = useState<string | null>(null)
   const [removing, setRemoving] = useState<Member | null>(null)
@@ -49,11 +52,10 @@ export default function TeamPage() {
   }
   const parents = (m: Member) => team.filter((x) => x.id !== m.id && (isManager(x.role) || (!!hierOf(x.id)?.is_lead && !hierOf(m.id)?.is_lead && !isManager(m.role))))
 
-  const tabs: { k: Tab; label: string }[] = [{ k: 'members', label: t('team.tab.members') }, { k: 'chart', label: t('team.tab.chart') }, ...(manager ? [{ k: 'log' as Tab, label: t('team.tab.log') }] : [])]
 
   return (
     <div>
-      <PageHead icon={<UsersRound size={28} />} title={t('team.title')} sub={t('team.sub')} right={manager ? <Btn kind="primary" onClick={() => setInvite(true)}><UserPlus size={15} /> {t('team.invite')}</Btn> : undefined} />
+      <PageHead title={t('nav.teamsettings')} sub={t('ts.sub')} right={manager ? <Btn kind="primary" onClick={() => setInvite(true)}><UserPlus size={15} /> {t('team.invite')}</Btn> : undefined} />
       {mode === 'demo' && <div className="text-[12.5px] t-muted mb-3">{t('team.demo')}</div>}
       {manager && orphans.length > 0 && (
         <div className="mb-4 rounded-lg px-3 py-2.5 flex flex-wrap items-center gap-3" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #F59E0B55' }} role="alert">
@@ -63,9 +65,7 @@ export default function TeamPage() {
           <OrphanPlan />
         </div>
       )}
-      <div className="flex gap-2 mb-4 flex-wrap" role="tablist">
-        {tabs.map((x) => <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)} className={`imo-btn ${tab === x.k ? 'imo-btn-primary' : ''}`}>{x.label}</button>)}
-      </div>
+      <AdminTabs active={tab} onSelect={setTab} />
 
       {tab === 'chart' && <OrgChart />}
       {tab === 'log' && manager && <ActivityLog />}

@@ -809,12 +809,14 @@ export default function DashboardPage() {
         }))
         // @ts-ignore - jointure Supabase typee dynamiquement
         const slug = clientData.verticals?.slug as string
-        // Client qui utilise Cabinet ET Real Estate : page d'accueil avec les 2 cartes (sauf ?classic=1)
+        // L'ancien tableau de bord n'est plus une page d'arrivee (sauf ?classic=1) :
+        // Cabinet + Real Estate -> page a 2 cartes ; un seul espace -> directement dans cet espace.
         {
           const e = espacesDuClient((clientData as unknown as Client).verticals_autorises, slug)
-          if (e.cabinet && e.immo && !new URLSearchParams(window.location.search).has('classic')) {
-            router.replace('/espaces')
-            return
+          if (!new URLSearchParams(window.location.search).has('classic')) {
+            if (e.cabinet && e.immo) { router.replace('/espaces'); return }
+            if (e.immo) { router.replace('/immo'); return }
+            if (e.cabinet) { router.replace('/cabinet'); return }
           }
         }
         setVerticalSlug(slug ?? '')
@@ -2800,20 +2802,13 @@ export default function DashboardPage() {
             )}
           </div>
           {(() => {
+            // Un seul lien, uniquement vers l'espace (ou les espaces) du client - plus de double bouton Cabinet / Real Estate
             const e = espacesDuClient(client.verticals_autorises, verticalSlug)
-            if (e.cabinet && e.immo) {
-              return (
-                <a href="/espaces" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
-                  🧭 {tt('Mes espaces')}</a>
-              )
-            }
+            const lien = e.cabinet && e.immo ? { href: '/espaces', txt: `🧭 ${tt('Mes espaces')}` } : e.cabinet ? { href: '/cabinet', txt: '🎓 PiloBrain Cabinet' } : e.immo ? { href: '/immo', txt: '🏢 PiloBrain Real Estate' } : null
+            if (!lien) return null
             return (
-              <>
-                <a href="/cabinet" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
-                  🎓 PiloBrain Cabinet</a>
-                <a href="/immo" className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
-                  🏢 PiloBrain Real Estate</a>
-              </>
+              <a href={lien.href} className="text-sm font-semibold flex items-center gap-1.5 rounded-lg px-3 py-1.5" style={{ color: '#0B2447', background: 'linear-gradient(135deg,#F0CC7A,#C9A24B)' }}>
+                {lien.txt}</a>
             )
           })()}
           <ThemeToggle variant="plain" />

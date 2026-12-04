@@ -1,6 +1,5 @@
 'use client'
 
-import { spaceUrl } from '@/lib/space'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { SOUS_SECTEURS_PAR_VERTICAL } from '@/lib/sous-secteurs'
@@ -11,9 +10,9 @@ import '../cabinet/cab.css'
 
 type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'sante' | 'support'
 const CARTES = [
-  { slug: 'cabinet-formation', label: 'Cabinet de formation', href: spaceUrl('cabinet', '/cabinet'), color: '#7C3AED', Icon: GraduationCap },
-  { slug: 'immobilier', label: 'Real Estate', href: spaceUrl('immo', '/immo'), color: '#0891B2', Icon: Building2 },
-  { slug: 'investisseur-incubateur', label: 'Investisseur', href: spaceUrl('invest', '/dashboard'), color: '#F97316', Icon: Landmark },
+  { slug: 'cabinet-formation', label: 'Cabinet de formation', href: '/cabinet', color: '#7C3AED', Icon: GraduationCap },
+  { slug: 'immobilier', label: 'Real Estate', href: '/immo', color: '#0891B2', Icon: Building2 },
+  { slug: 'investisseur-incubateur', label: 'Investisseur', href: '/dashboard', color: '#F97316', Icon: Landmark },
 ]
 
 type ClientAdmin = {
@@ -742,7 +741,9 @@ export default function AdminPage() {
               <Bell size={20} />
               {demandesBeta.filter((d) => !d.traite).length > 0 && <span className="absolute flex items-center justify-center text-white" style={{ top: -6, right: -6, width: 16, height: 16, borderRadius: 99, background: '#EF4444', fontSize: 10 }}>{demandesBeta.filter((d) => !d.traite).length}</span>}
             </button>
-            <Link href={spaceUrl('cabinet', '/cabinet')} className="hidden md:inline text-sm text-white" style={{ opacity: 0.85 }}>← Mon espace cabinet</Link>
+            <Link href={filtreVertical === 'immobilier' ? '/immo' : '/cabinet'} className="hidden md:inline text-sm text-white" style={{ opacity: 0.85 }}>
+              {filtreVertical === 'immobilier' ? '← Mon espace Real Estate' : '← Mon espace cabinet'}
+            </Link>
           </header>
           <main className="p-6">
       <div className="max-w-5xl mx-auto space-y-6">

@@ -1,7 +1,8 @@
 'use client'
 
+import AdminTabs from '../admin-tabs'
 import { useRouter } from 'next/navigation'
-import { Settings, Moon, Database, RefreshCw, Sparkles, LogOut, Webhook, Link2, Copy } from 'lucide-react'
+import { Moon, Database, RefreshCw, Sparkles, LogOut, Webhook, Link2, Copy } from 'lucide-react'
 import { useImmo } from '@/lib/immo-os/store'
 import { Badge, Btn, Card, CardTitle, PageHead } from '@/lib/immo-os/ui'
 import { supabase } from '@/lib/supabase'
@@ -19,7 +20,8 @@ export default function SettingsPage() {
   const copy = async (txt: string) => { try { await navigator.clipboard.writeText(txt); notify(t('x38.copied')) } catch { notify(t('x38.copy_failed'), 'err') } }
   return (
     <div>
-      <PageHead icon={<Settings size={28} />} title={t('nav.settings')} sub={`${agency}${me ? ` · ${me.name}` : ''}`} />
+      <PageHead title={t('nav.teamsettings')} sub={`${agency}${me ? ` · ${me.name}` : ''}`} />
+      <AdminTabs active="settings" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardTitle icon={<Moon size={17} />} title={t('x38.appearance')} />

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, Building2, Target, Users, UserSquare2, MessageCircle, Bot, Sparkles, MapPin, Megaphone, Handshake, BarChart3, UsersRound, Settings,
+  LayoutDashboard, Building2, Target, Users, UserSquare2, MessageCircle, Bot, Sparkles, MapPin, Megaphone, Handshake, BarChart3, UsersRound,
   Search, Bell, Menu, Moon, Sun, FlaskConical, CalendarDays, TrendingUp,
 } from 'lucide-react'
 import { ImmoProvider, useImmo } from '@/lib/immo-os/store'
@@ -30,8 +30,7 @@ const NAV = [
   { href: '/immo/deals', k: 'deals', icon: Handshake },
   { href: '/immo/reports', k: 'reports', icon: BarChart3 },
   { href: '/immo/market', k: 'market', icon: TrendingUp },
-  { href: '/immo/team', k: 'team', icon: UsersRound },
-  { href: '/immo/settings', k: 'settings', icon: Settings },
+  { href: '/immo/team', k: 'teamsettings', icon: UsersRound, also: '/immo/settings' },
 ]
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -72,8 +71,8 @@ function Frame({ children }: { children: ReactNode }) {
             </Link>
           </div>
           <nav className="px-3 flex-none flex flex-col gap-0.5">
-            {NAV.filter((n) => isManager(me?.role) || !me?.hidden?.includes(n.k) || ['dashboard', 'settings'].includes(n.k)).map((n) => {
-              const active = n.href === '/immo' ? path === '/immo' : path.startsWith(n.href)
+            {NAV.filter((n) => isManager(me?.role) || !me?.hidden?.includes(n.k) || ['dashboard', 'teamsettings'].includes(n.k)).map((n) => {
+              const active = n.href === '/immo' ? path === '/immo' : path.startsWith(n.href) || (!!n.also && path.startsWith(n.also))
               const Icon = n.icon
               return (
                 <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className={`imo-nav ${active ? 'active' : ''}`}>
