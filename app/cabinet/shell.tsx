@@ -107,7 +107,6 @@ function Frame({ children }: { children: ReactNode }) {
               <option value="en" style={{ color: '#000' }}>EN</option>
               <option value="ar" style={{ color: '#000' }}>AR</option>
             </select>
-            <Link href="/dashboard?classic=1" className="hidden md:inline text-sm text-white" style={{ opacity: 0.8 }}>{tr('Dashboard classique', 'Classic dashboard')}</Link>
             <div className="flex items-center gap-2 text-white">
               <div className="w-[34px] h-[34px] rounded-full flex items-center justify-center font-bold text-[12px]" style={{ background: '#C9A24B' }}>{(me?.name ?? clientName).slice(0, 2).toUpperCase()}</div>
               <div className="hidden md:block leading-tight">

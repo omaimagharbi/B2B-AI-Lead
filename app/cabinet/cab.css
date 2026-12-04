@@ -151,3 +151,21 @@
 .cab-svc-tile { height: 74px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; color: #fff; font-weight: 700; font-size: 17px; line-height: 1.1; word-break: break-word; }
 .cab-ai-chip { font-size: 12.5px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
 .cab-ai-chip:hover { background: rgba(255,255,255,.16); }
+
+/* Console admin : memes couleurs que Cabinet et Real Estate (les anciennes classes slate suivent le theme) */
+.cab-admin .bg-slate-900 { background: var(--card) !important; }
+.cab-admin .bg-slate-800, .cab-admin .bg-slate-950 { background: var(--soft) !important; }
+.cab-admin .bg-slate-600, .cab-admin .hover\:bg-slate-700:hover { background: var(--border) !important; }
+.cab-admin .border-slate-700, .cab-admin .border-slate-800, .cab-admin .border-slate-600 { border-color: var(--border) !important; }
+.cab-admin .text-slate-300, .cab-admin .text-slate-400, .cab-admin .text-slate-500, .cab-admin .text-slate-600 { color: var(--muted) !important; }
+.cab-admin .text-slate-950 { color: #0B2447 !important; }
+.cab-admin .text-red-400 { color: var(--bad) !important; }
+.cab-admin .text-amber-400 { color: #B45309 !important; }
+.cab-admin:not(.cab-dark) .bg-red-950 { background: #FEF2F2 !important; }
+.cab-admin:not(.cab-dark) .bg-green-950 { background: #F0FDF4 !important; }
+.cab-admin:not(.cab-dark) .bg-amber-950 { background: #FFFBEB !important; }
+.cab-admin:not(.cab-dark) .border-red-900 { border-color: #FECACA !important; }
+.cab-admin:not(.cab-dark) .border-amber-900 { border-color: #FDE68A !important; }
+.cab-admin input, .cab-admin select, .cab-admin textarea { color: var(--text); background-color: var(--card); border-color: var(--border); }
+.cab-admin input::placeholder, .cab-admin textarea::placeholder { color: var(--muted); opacity: .8; }
+.cab-admin .cab-main-admin, .cab-admin main { background: var(--bg); }

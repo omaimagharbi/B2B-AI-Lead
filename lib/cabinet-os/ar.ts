@@ -292,6 +292,8 @@ export const AR: Record<string, string> = {
   'Outbound (on les contacte)': 'صادر (نحن من يتواصل معهم)',
   'Inbound (ils nous contactent)': 'وارد (هم من يتواصلون معنا)',
   'L’origine n’est pas enregistrée tant que la migration 84_cabinet_os.sql n’est pas exécutée : elle est affichée par défaut comme Outbound.': 'لا يُحفظ المصدر ما لم يتم تنفيذ الترحيل 84_cabinet_os.sql: يظهر افتراضياً كـ«صادر».',
+  'Ajoutez-en un ou lancez une recherche depuis Ciblage.': 'أضيفوا عميلاً محتملاً أو أطلقوا بحثاً من الاستهداف.',
+  'Ajoutez un service ou importez un PDF avec le bouton « Ajouter un service ».': 'أضيفوا خدمة أو استوردوا ملف PDF بزر «إضافة خدمة».',
   'Ajoutez-en un ou lancez une recherche depuis le dashboard classique.': 'أضيفوا عميلاً محتملاً أو أطلقوا بحثاً من لوحة القيادة الكلاسيكية.',
   'Besoin / budget': 'الحاجة / الميزانية',
   'Entreprise ou objectif': 'الشركة أو الهدف',

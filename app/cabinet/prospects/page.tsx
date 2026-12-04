@@ -51,7 +51,7 @@ function Inner() {
       {!hasOrigin && mode === 'live' && <div className="text-[12.5px] mb-3" style={{ color: '#B45309' }}>{tr('L’origine n’est pas enregistrée tant que la migration 84_cabinet_os.sql n’est pas exécutée : elle est affichée par défaut comme Outbound.', 'Origin is not stored until migration 84_cabinet_os.sql is run: it defaults to Outbound.')}</div>}
       <Card pad={false}>
         {rows.length === 0 ? (
-          <Empty title={tr('Aucun prospect', 'No prospects')} sub={tr('Ajoutez-en un ou lancez une recherche depuis le dashboard classique.', 'Add one or run a search from the classic dashboard.')} />
+          <Empty title={tr('Aucun prospect', 'No prospects')} sub={tr('Ajoutez-en un ou lancez une recherche depuis Ciblage.', 'Add one or run a search from Targeting.')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="cab-table">

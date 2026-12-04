@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { SOUS_SECTEURS_PAR_VERTICAL } from '@/lib/sous-secteurs'
 import Link from 'next/link'
-import { Activity, Bell, Bot, Building2, GraduationCap, Landmark, LayoutDashboard, Lock, Menu, PlusCircle, Users } from 'lucide-react'
+import { Activity, Bell, Bot, Building2, GraduationCap, Landmark, LayoutDashboard, Lock, Menu, Moon, PlusCircle, Sun, Users } from 'lucide-react'
 import { LogoMark } from '@/lib/cabinet-os/ui'
 import '../cabinet/cab.css'
 
@@ -50,6 +50,9 @@ export default function AdminPage() {
   const [filtreVertical, setFiltreVertical] = useState<string>('tous')
   const [section, setSection] = useState<Section>('dashboard')
   const [menuOuvert, setMenuOuvert] = useState(false)
+  const [sombre, setSombre] = useState(false)
+  useEffect(() => { try { setSombre(localStorage.getItem('cab_theme') === 'dark') } catch {} }, [])
+  const basculerTheme = () => setSombre((d) => { try { localStorage.setItem('cab_theme', d ? 'light' : 'dark') } catch {} return !d })
   const [filtreSousSecteur, setFiltreSousSecteur] = useState<string>('tous')
   const [monitoring, setMonitoring] = useState<{
     sante: Record<
@@ -690,7 +693,7 @@ export default function AdminPage() {
   })
 
   return (
-    <div className="cab cab-dark" lang="fr">
+    <div className={`cab cab-admin ${sombre ? 'cab-dark' : ''}`} lang="fr">
       <div className="flex min-h-screen">
         <aside className={`cab-sidebar ${menuOuvert ? 'open' : ''} w-[236px] shrink-0 flex flex-col`} style={{ background: 'linear-gradient(180deg,#0B2447,#0A1C38)' }}>
           <div className="flex items-center gap-3 px-4 pt-5 pb-3">
@@ -741,6 +744,7 @@ export default function AdminPage() {
               <Bell size={20} />
               {demandesBeta.filter((d) => !d.traite).length > 0 && <span className="absolute flex items-center justify-center text-white" style={{ top: -6, right: -6, width: 16, height: 16, borderRadius: 99, background: '#EF4444', fontSize: 10 }}>{demandesBeta.filter((d) => !d.traite).length}</span>}
             </button>
+            <button className="text-white" aria-label="Thème" onClick={basculerTheme} style={{ opacity: 0.9 }}>{sombre ? <Sun size={19} /> : <Moon size={19} />}</button>
             <Link href={filtreVertical === 'immobilier' ? '/immo' : '/cabinet'} className="hidden md:inline text-sm text-white" style={{ opacity: 0.85 }}>
               {filtreVertical === 'immobilier' ? '← Mon espace Real Estate' : '← Mon espace cabinet'}
             </Link>

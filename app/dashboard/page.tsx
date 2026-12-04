@@ -229,9 +229,9 @@ export default function DashboardPage() {
   const [estHybride, setEstHybride] = useState(false)
   const [verticalSlug, setVerticalSlug] = useState('')
   // Clients de la verticale immobilier : la page d'accueil est le Real Estate OS (/immo).
-  // ?classic=1 permet d'ouvrir l'ancien tableau de bord.
+  // L'ancien tableau de bord n'est plus accessible aux clients Cabinet / Real Estate.
   useEffect(() => {
-    if (verticalSlug === 'immobilier' && !new URLSearchParams(window.location.search).has('classic')) router.replace('/immo')
+    if (verticalSlug === 'immobilier') router.replace('/immo')
   }, [verticalSlug, router])
   const [paysSelectionnes, setPaysSelectionnes] = useState<Set<string>>(new Set())
   const [professionsSelectionnees, setProfessionsSelectionnees] = useState<Set<string>>(new Set())
@@ -809,15 +809,13 @@ export default function DashboardPage() {
         }))
         // @ts-ignore - jointure Supabase typee dynamiquement
         const slug = clientData.verticals?.slug as string
-        // L'ancien tableau de bord n'est plus une page d'arrivee (sauf ?classic=1) :
+        // L'ancien tableau de bord n'est plus une page d'arrivee :
         // Cabinet + Real Estate -> page a 2 cartes ; un seul espace -> directement dans cet espace.
         {
           const e = espacesDuClient((clientData as unknown as Client).verticals_autorises, slug)
-          if (!new URLSearchParams(window.location.search).has('classic')) {
-            if (e.cabinet && e.immo) { router.replace('/espaces'); return }
-            if (e.immo) { router.replace('/immo'); return }
-            if (e.cabinet) { router.replace('/cabinet'); return }
-          }
+          if (e.cabinet && e.immo) { router.replace('/espaces'); return }
+          if (e.immo) { router.replace('/immo'); return }
+          if (e.cabinet) { router.replace('/cabinet'); return }
         }
         setVerticalSlug(slug ?? '')
         setEstHybride(slug === 'cabinet-formation')

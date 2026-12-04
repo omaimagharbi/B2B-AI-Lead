@@ -44,7 +44,7 @@ export default function Page() {
         <button className={`cab-chip ${cat === 'tous' ? 'on' : ''}`} onClick={() => setCat('tous')}>{tr('Tous', 'All')} · {data.offres.length}</button>
         {SERVICE_TYPES.map((s) => <button key={s.v} className={`cab-chip ${cat === s.v ? 'on' : ''}`} onClick={() => setCat(s.v)}>{label(s.v)} · {data.offres.filter((o) => o.type_service === s.v).length}</button>)}
       </div>
-      {data.offres.length === 0 && <Card><Empty title={tr('Catalogue vide', 'Empty catalogue')} sub={tr('Ajoutez un service ou importez un PDF depuis le dashboard classique.', 'Add a service or import a PDF from the classic dashboard.')} /></Card>}
+      {data.offres.length === 0 && <Card><Empty title={tr('Catalogue vide', 'Empty catalogue')} sub={tr('Ajoutez un service ou importez un PDF avec le bouton « Ajouter un service ».', 'Add a service or import a PDF with the “Add a service” button.')} /></Card>}
       {cat !== 'tous' && data.offres.filter((o) => o.type_service === cat).length === 0 && data.offres.length > 0 && (
         <Card><Empty title={tr('Aucun service de ce type', 'No service of this type', 'لا توجد خدمة من هذا النوع')} sub={tr('Ajoutez-en un avec le bouton « Ajouter un service ».', 'Add one with the “Add a service” button.', 'أضيفوا واحدة بزر «إضافة خدمة».')} /></Card>
       )}

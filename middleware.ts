@@ -20,8 +20,8 @@ export function middleware(req: NextRequest) {
   const autre = espace === 'cabinet' ? { prefixe: '/immo', hote: immo } : { prefixe: '/cabinet', hote: cabinet }
   const ici = espace === 'cabinet' ? '/cabinet' : '/immo'
 
-  // Accueil de l'interface -> directement dans l'espace (sauf ?classic=1 : ancien tableau de bord)
-  if (accueil && !(pathname === '/dashboard' && req.nextUrl.searchParams.has('classic'))) {
+  // Accueil de l'interface -> directement dans l'espace
+  if (accueil) {
     const url = req.nextUrl.clone()
     url.pathname = ici
     return NextResponse.redirect(url)
