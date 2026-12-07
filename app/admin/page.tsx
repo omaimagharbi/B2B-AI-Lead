@@ -4,15 +4,16 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { SOUS_SECTEURS_PAR_VERTICAL } from '@/lib/sous-secteurs'
 import Link from 'next/link'
-import { Activity, Bell, Bot, Building2, GraduationCap, Landmark, LayoutDashboard, Lock, Menu, Moon, PlusCircle, Sun, Users } from 'lucide-react'
+import { Activity, Bell, Bot, Building2, CalendarDays, GraduationCap, Inbox, LayoutDashboard, Lock, Menu, Moon, PlusCircle, Sparkles, Sun, UsersRound, Users } from 'lucide-react'
 import { LogoMark } from '@/lib/cabinet-os/ui'
 import '../cabinet/cab.css'
+import { ActiviteRecente, AnalyseSecteur, AssistantAdmin, BoiteSupportAdmin, CalendrierAdmin, CarteDate, CoutsIAParClient, PerformanceVentes, ReglagesAdmin, type Lang, type TrFn } from './blocs'
+import { PageHead } from '@/lib/cabinet-os/ui'
 
-type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'sante' | 'support'
+type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'inbox' | 'calendar' | 'assistant' | 'sante' | 'support' | 'reglages'
 const CARTES = [
   { slug: 'cabinet-formation', label: 'Cabinet de formation', href: '/cabinet', color: '#7C3AED', Icon: GraduationCap },
   { slug: 'immobilier', label: 'Real Estate', href: '/immo', color: '#0891B2', Icon: Building2 },
-  { slug: 'investisseur-incubateur', label: 'Investisseur', href: '/dashboard', color: '#F97316', Icon: Landmark },
 ]
 
 type ClientAdmin = {
@@ -53,6 +54,10 @@ export default function AdminPage() {
   const [sombre, setSombre] = useState(false)
   useEffect(() => { try { setSombre(localStorage.getItem('cab_theme') === 'dark') } catch {} }, [])
   const basculerTheme = () => setSombre((d) => { try { localStorage.setItem('cab_theme', d ? 'light' : 'dark') } catch {} return !d })
+  const [lang, setLang] = useState<Lang>('fr')
+  useEffect(() => { try { const l = localStorage.getItem('cab_lang'); if (l === 'fr' || l === 'en' || l === 'ar') setLang(l) } catch {} }, [])
+  const changerLang = (l: Lang) => { setLang(l); try { localStorage.setItem('cab_lang', l) } catch {} }
+  const tr: TrFn = (fr, en, ar) => (lang === 'en' ? en : lang === 'ar' ? (ar ?? en) : fr)
   const [filtreSousSecteur, setFiltreSousSecteur] = useState<string>('tous')
   const [monitoring, setMonitoring] = useState<{
     sante: Record<
@@ -402,7 +407,6 @@ export default function AdminPage() {
     { slug: 'cabinet-formation', label: 'Cabinet de Formation & Conseil' },
     { slug: 'startup-saas', label: 'Startup Tech & SaaS' },
     { slug: 'pme-services', label: 'PME de Services & Entreprises' },
-    { slug: 'investisseur-incubateur', label: 'Écosystème Entrepreneurial' },
     { slug: 'comptable-fiscal', label: 'Cabinet Comptable, Juridique & Fiscal' },
     { slug: 'services-generaux', label: 'Logistique, Transit & Services Généraux' },
     { slug: 'immobilier', label: 'Immobilier (Agences, Promoteurs, Gestion Locative)' },
@@ -693,7 +697,7 @@ export default function AdminPage() {
   })
 
   return (
-    <div className={`cab cab-admin ${sombre ? 'cab-dark' : ''}`} lang="fr">
+    <div className={`cab cab-admin ${sombre ? 'cab-dark' : ''}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="flex min-h-screen">
         <aside className={`cab-sidebar ${menuOuvert ? 'open' : ''} w-[236px] shrink-0 flex flex-col`} style={{ background: 'linear-gradient(180deg,#0B2447,#0A1C38)' }}>
           <div className="flex items-center gap-3 px-4 pt-5 pb-3">
@@ -716,12 +720,16 @@ export default function AdminPage() {
           </div>
           <nav className="px-3 flex flex-col gap-0.5 flex-1">
             {([
-              ['dashboard', 'Tableau de bord', LayoutDashboard],
-              ['clients', 'Cabinets clients', Users],
-              ['creer', 'Créer un cabinet', PlusCircle],
-              ['beta', 'Demandes bêta', Lock],
-              ['sante', 'Santé & coûts IA', Activity],
-              ['support', 'Chatbot support', Bot],
+              ['dashboard', tr('Tableau de bord', 'Dashboard', 'لوحة القيادة'), LayoutDashboard],
+              ['clients', tr('Cabinets clients', 'Client firms', 'المكاتب العميلة'), Users],
+              ['creer', tr('Créer un cabinet', 'Create a firm', 'إنشاء مكتب'), PlusCircle],
+              ['beta', tr('Demandes bêta', 'Beta requests', 'طلبات النسخة التجريبية'), Lock],
+              ['inbox', tr('Boîte support', 'Support inbox', 'صندوق الدعم'), Inbox],
+              ['calendar', tr('Calendrier', 'Calendar', 'التقويم'), CalendarDays],
+              ['assistant', tr('Assistant IA', 'AI Assistant', 'المساعد الذكي'), Sparkles],
+              ['sante', tr('Santé & coûts IA', 'Health & AI costs', 'الصحة وتكاليف الذكاء الاصطناعي'), Activity],
+              ['support', tr('Chatbot support', 'Support chatbot', 'روبوت الدعم'), Bot],
+              ['reglages', tr('Équipe & Paramètres', 'Team & Settings', 'الفريق والإعدادات'), UsersRound],
             ] as [Section, string, typeof Users][]).map(([id, label, Icon]) => (
               <button key={id} onClick={() => { setSection(id); setMenuOuvert(false) }} className={`cab-nav ${section === id ? 'active' : ''}`}>
                 <Icon size={18} />
@@ -736,8 +744,8 @@ export default function AdminPage() {
           <header className="flex items-center gap-3 px-6 sticky top-0 z-40" style={{ height: 84, background: 'linear-gradient(90deg,#0B2447,#0F2D5C 55%,#14407F)', borderBottom: '2px solid rgba(201,162,75,.55)' }}>
             <button className="lg:hidden text-white" onClick={() => setMenuOuvert(!menuOuvert)} aria-label="Menu"><Menu size={22} /></button>
             <div className="text-white font-bold leading-tight text-[18px]">
-              Administration PiloBrain
-              <div style={{ color: '#E3C275', fontSize: 13 }}>{filtreVertical === 'tous' ? 'Toutes les cartes' : CARTES.find((c) => c.slug === filtreVertical)?.label ?? filtreVertical}</div>
+              {tr('Administration PiloBrain', 'PiloBrain Administration', 'إدارة PiloBrain')}
+              <div style={{ color: '#E3C275', fontSize: 13 }}>{filtreVertical === 'tous' ? tr('Toutes les cartes', 'All cards', 'كل البطاقات') : CARTES.find((c) => c.slug === filtreVertical)?.label ?? filtreVertical}</div>
             </div>
             <div className="flex-1" />
             <button className="relative text-white" aria-label="Demandes bêta" onClick={() => setSection('beta')}>
@@ -745,14 +753,28 @@ export default function AdminPage() {
               {demandesBeta.filter((d) => !d.traite).length > 0 && <span className="absolute flex items-center justify-center text-white" style={{ top: -6, right: -6, width: 16, height: 16, borderRadius: 99, background: '#EF4444', fontSize: 10 }}>{demandesBeta.filter((d) => !d.traite).length}</span>}
             </button>
             <button className="text-white" aria-label="Thème" onClick={basculerTheme} style={{ opacity: 0.9 }}>{sombre ? <Sun size={19} /> : <Moon size={19} />}</button>
-            <Link href={filtreVertical === 'immobilier' ? '/immo' : '/cabinet'} className="hidden md:inline text-sm text-white" style={{ opacity: 0.85 }}>
-              {filtreVertical === 'immobilier' ? '← Mon espace Real Estate' : '← Mon espace cabinet'}
-            </Link>
+            <select aria-label="Langue" value={lang} onChange={(e) => changerLang(e.target.value as Lang)} className="text-sm text-white rounded-lg px-2 py-1.5" style={{ background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.3)' }}>
+              <option value="fr" style={{ color: '#0F2540' }}>FR</option>
+              <option value="en" style={{ color: '#0F2540' }}>EN</option>
+              <option value="ar" style={{ color: '#0F2540' }}>AR</option>
+            </select>
+            <select aria-label="Espaces" value="" onChange={(e) => { if (e.target.value) window.location.href = e.target.value }} className="text-sm text-white rounded-lg px-2.5 py-1.5" style={{ background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.3)' }}>
+              <option value="" style={{ color: '#0F2540' }}>{tr('Mes espaces', 'My spaces', 'مساحاتي')}</option>
+              <option value="/cabinet" style={{ color: '#0F2540' }}>→ {tr('Mon espace cabinet', 'My cabinet space', 'مساحة المكتب')}</option>
+              <option value="/immo" style={{ color: '#0F2540' }}>→ {tr('Mon espace Real Estate', 'My Real Estate space', 'مساحة Real Estate')}</option>
+            </select>
           </header>
           <main className="p-6">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {section === 'dashboard' && (
-          <div className="grid gap-3 md:grid-cols-3">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {!['inbox', 'calendar', 'reglages'].includes(section) && (
+          <PageHead
+            title={{ dashboard: tr('Tableau de bord', 'Dashboard', 'لوحة القيادة'), clients: tr('Cabinets clients', 'Client firms', 'المكاتب العميلة'), creer: tr('Créer un cabinet', 'Create a firm', 'إنشاء مكتب'), beta: tr('Demandes bêta', 'Beta requests', 'طلبات النسخة التجريبية'), assistant: tr('Assistant IA', 'AI Assistant', 'المساعد الذكي'), sante: tr('Santé & coûts IA', 'Health & AI costs', 'الصحة وتكاليف الذكاء الاصطناعي'), support: tr('Chatbot support', 'Support chatbot', 'روبوت الدعم') }[section as 'dashboard'] ?? ''}
+            sub={{ dashboard: tr('Vue d’ensemble de la plateforme PiloBrain.', 'Overview of the PiloBrain platform.', 'نظرة عامة على منصة PiloBrain.'), clients: tr('Gérez les accès et les espaces de chaque client.', 'Manage access and spaces for each client.', 'أدِر وصول ومساحات كل عميل.'), creer: tr('Créez le compte d’un nouveau client et choisissez ses cartes.', 'Create a new client account and choose its cards.', 'أنشئ حساب عميل جديد واختر بطاقاته.'), beta: tr('Les personnes qui ont demandé un accès à PiloBrain.', 'People who requested access to PiloBrain.', 'الأشخاص الذين طلبوا الوصول إلى PiloBrain.'), assistant: tr('Un assistant IA pensé pour l’administration : clients, accès, abonnements et demandes bêta.', 'An AI assistant built for administration: clients, access, subscriptions and beta requests.', 'مساعد ذكي للإدارة: العملاء والوصول والاشتراكات والطلبات التجريبية.'), sante: tr('Consommation IA par client et disponibilité de la plateforme.', 'AI usage per client and platform availability.', 'استهلاك الذكاء الاصطناعي لكل عميل وتوفر المنصة.'), support: tr('Le texte qui sert de base de réponse au chatbot visible par tous les clients.', 'The text the chatbot visible to all clients answers from.', 'النص الذي يعتمد عليه الروبوت الظاهر لجميع العملاء.') }[section as 'dashboard'] ?? ''}
+            right={<CarteDate lang={lang} />}
+          />
+        )}
+        {section === 'dashboard' && (<>
+          <div className="grid gap-3 md:grid-cols-2">
             {CARTES.map((c) => {
               const cl = clients.filter((x) => x.vertical_slug === c.slug)
               return (
@@ -770,7 +792,24 @@ export default function AdminPage() {
               )
             })}
           </div>
-        )}
+          <div>
+            <h2 className="text-[17px] font-bold mb-3">{tr('Performance des ventes', 'Sales performance', 'أداء المبيعات')}</h2>
+            <PerformanceVentes clients={clients} carte={filtreVertical} tr={tr} lang={lang} />
+          </div>
+          <div>
+            <h2 className="text-[17px] font-bold mb-3">{tr('Analyse du secteur', 'Sector analysis', 'تحليل القطاع')}</h2>
+            <AnalyseSecteur clients={clients} carte={filtreVertical} tr={tr} />
+          </div>
+          <div>
+            <h2 className="text-[17px] font-bold mb-3">{tr('Activité récente', 'Recent activity', 'النشاط الأخير')}</h2>
+            <ActiviteRecente clients={clients} beta={demandesBeta} carte={filtreVertical} tr={tr} lang={lang} />
+          </div>
+        </>)}
+
+        {section === 'inbox' && <BoiteSupportAdmin lang={lang} />}
+        {section === 'calendar' && <CalendrierAdmin lang={lang} />}
+        {section === 'reglages' && <ReglagesAdmin lang={lang} />}
+        {section === 'assistant' && <AssistantAdmin clients={clients} beta={demandesBeta} tr={tr} lang={lang} />}
 
         {section === 'support' && (<>
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
@@ -955,36 +994,7 @@ export default function AdminPage() {
         )}
         </>)}
 
-        {section === 'sante' && (<>
-        {monitoring && monitoring.cout_ia_mois_en_cours.length > 0 && (
-          <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-3">
-            <h2 className="font-semibold">🧮 Coût IA réel — mois en cours</h2>
-            <p className="text-xs text-slate-500">
-              Estimation basée sur les tarifs publics des fournisseurs — à titre indicatif, pas
-              une facture exacte.
-            </p>
-            <div className="space-y-2">
-              {monitoring.cout_ia_mois_en_cours.map((c) => (
-                <div
-                  key={c.client_id}
-                  className="flex items-center justify-between rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm"
-                >
-                  <span>{c.nom}</span>
-                  <span className="text-slate-400">
-                    {c.appels} appel{c.appels > 1 ? 's' : ''} · ~${c.cout_usd.toFixed(3)}
-                    {c.abonnement != null && (
-                      <>
-                        {' '}
-                        · abonnement {c.abonnement} {c.devise}
-                      </>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        </>)}
+        {section === 'sante' && <CoutsIAParClient clients={clients} carte={filtreVertical} tr={tr} lang={lang} />}
 
         {section === 'beta' && (<>
         {demandesBeta.length > 0 && (

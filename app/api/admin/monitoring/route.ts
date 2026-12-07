@@ -57,18 +57,24 @@ export async function GET(req: NextRequest) {
   }
 
   // 2. Cout IA : consommation et cout estime du mois en cours, par client.
+  // ?mois=prec : mois dernier (par defaut : mois en cours)
+  const moisPrecedent = req.nextUrl.searchParams.get('mois') === 'prec'
   const debutMois = new Date()
   debutMois.setDate(1)
   debutMois.setHours(0, 0, 0, 0)
+  const finMois = new Date(debutMois)
+  if (moisPrecedent) debutMois.setMonth(debutMois.getMonth() - 1)
 
-  const { data: usageMois } = await supabaseAdmin
+  let requeteUsage = supabaseAdmin
     .from('usage_ia')
     .select('client_id, cout_estime_usd, tokens_entree, tokens_sortie, clients(nom_entreprise, montant_abonnement, devise_abonnement)')
     .gte('created_at', debutMois.toISOString())
+  if (moisPrecedent) requeteUsage = requeteUsage.lt('created_at', finMois.toISOString())
+  const { data: usageMois } = await requeteUsage
 
   const coutParClient = new Map<
     string,
-    { nom: string; cout_usd: number; appels: number; abonnement: number | null; devise: string | null }
+    { nom: string; cout_usd: number; appels: number; tokens: number; abonnement: number | null; devise: string | null }
   >()
 
   for (const u of usageMois ?? []) {
@@ -85,6 +91,7 @@ export async function GET(req: NextRequest) {
       nom: nomClient ?? existant?.nom ?? 'Client inconnu',
       cout_usd: (existant?.cout_usd ?? 0) + (u.cout_estime_usd ?? 0),
       appels: (existant?.appels ?? 0) + 1,
+      tokens: (existant?.tokens ?? 0) + (u.tokens_entree ?? 0) + (u.tokens_sortie ?? 0),
       abonnement: abonnement ?? null,
       devise: devise ?? null,
     })
