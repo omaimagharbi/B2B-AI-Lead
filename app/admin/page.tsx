@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { SOUS_SECTEURS_PAR_VERTICAL } from '@/lib/sous-secteurs'
 import Link from 'next/link'
-import { Activity, Bell, Bot, Building2, CalendarDays, GraduationCap, Inbox, LayoutDashboard, Lock, Menu, Moon, PlusCircle, Sparkles, Sun, UsersRound, Users } from 'lucide-react'
+import { Activity, Bell, Bot, Building2, CalendarDays, GraduationCap, Inbox, LayoutDashboard, Lock, Menu, Moon, PlusCircle, Sparkles, Sun, UsersRound, Users, Wallet } from 'lucide-react'
 import { LogoMark } from '@/lib/cabinet-os/ui'
 import '../cabinet/cab.css'
 import { ActiviteRecente, AnalyseSecteur, AssistantAdmin, BoiteSupportAdmin, CalendrierAdmin, CarteDate, CoutsIAParClient, PerformanceVentes, ReglagesAdmin, type Lang, type TrFn } from './blocs'
 import { PageHead } from '@/lib/cabinet-os/ui'
+import FinanceAdmin from './finance'
 
-type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'inbox' | 'calendar' | 'assistant' | 'sante' | 'support' | 'reglages'
+type Section = 'dashboard' | 'clients' | 'creer' | 'beta' | 'inbox' | 'calendar' | 'assistant' | 'sante' | 'finance' | 'support' | 'reglages'
 const CARTES = [
   { slug: 'cabinet-formation', label: 'Cabinet de formation', href: '/cabinet', color: '#7C3AED', Icon: GraduationCap },
   { slug: 'immobilier', label: 'Real Estate', href: '/immo', color: '#0891B2', Icon: Building2 },
@@ -728,6 +729,7 @@ export default function AdminPage() {
               ['calendar', tr('Calendrier', 'Calendar', 'التقويم'), CalendarDays],
               ['assistant', tr('Assistant IA', 'AI Assistant', 'المساعد الذكي'), Sparkles],
               ['sante', tr('Santé & coûts IA', 'Health & AI costs', 'الصحة وتكاليف الذكاء الاصطناعي'), Activity],
+              ['finance', tr('Finance', 'Finance', 'المالية'), Wallet],
               ['support', tr('Chatbot support', 'Support chatbot', 'روبوت الدعم'), Bot],
               ['reglages', tr('Équipe & Paramètres', 'Team & Settings', 'الفريق والإعدادات'), UsersRound],
             ] as [Section, string, typeof Users][]).map(([id, label, Icon]) => (
@@ -768,8 +770,8 @@ export default function AdminPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         {!['inbox', 'calendar', 'reglages'].includes(section) && (
           <PageHead
-            title={{ dashboard: tr('Tableau de bord', 'Dashboard', 'لوحة القيادة'), clients: tr('Cabinets clients', 'Client firms', 'المكاتب العميلة'), creer: tr('Créer un cabinet', 'Create a firm', 'إنشاء مكتب'), beta: tr('Demandes bêta', 'Beta requests', 'طلبات النسخة التجريبية'), assistant: tr('Assistant IA', 'AI Assistant', 'المساعد الذكي'), sante: tr('Santé & coûts IA', 'Health & AI costs', 'الصحة وتكاليف الذكاء الاصطناعي'), support: tr('Chatbot support', 'Support chatbot', 'روبوت الدعم') }[section as 'dashboard'] ?? ''}
-            sub={{ dashboard: tr('Vue d’ensemble de la plateforme PiloBrain.', 'Overview of the PiloBrain platform.', 'نظرة عامة على منصة PiloBrain.'), clients: tr('Gérez les accès et les espaces de chaque client.', 'Manage access and spaces for each client.', 'أدِر وصول ومساحات كل عميل.'), creer: tr('Créez le compte d’un nouveau client et choisissez ses cartes.', 'Create a new client account and choose its cards.', 'أنشئ حساب عميل جديد واختر بطاقاته.'), beta: tr('Les personnes qui ont demandé un accès à PiloBrain.', 'People who requested access to PiloBrain.', 'الأشخاص الذين طلبوا الوصول إلى PiloBrain.'), assistant: tr('Un assistant IA pensé pour l’administration : clients, accès, abonnements et demandes bêta.', 'An AI assistant built for administration: clients, access, subscriptions and beta requests.', 'مساعد ذكي للإدارة: العملاء والوصول والاشتراكات والطلبات التجريبية.'), sante: tr('Consommation IA par client et disponibilité de la plateforme.', 'AI usage per client and platform availability.', 'استهلاك الذكاء الاصطناعي لكل عميل وتوفر المنصة.'), support: tr('Le texte qui sert de base de réponse au chatbot visible par tous les clients.', 'The text the chatbot visible to all clients answers from.', 'النص الذي يعتمد عليه الروبوت الظاهر لجميع العملاء.') }[section as 'dashboard'] ?? ''}
+            title={{ dashboard: tr('Tableau de bord', 'Dashboard', 'لوحة القيادة'), clients: tr('Cabinets clients', 'Client firms', 'المكاتب العميلة'), creer: tr('Créer un cabinet', 'Create a firm', 'إنشاء مكتب'), beta: tr('Demandes bêta', 'Beta requests', 'طلبات النسخة التجريبية'), assistant: tr('Assistant IA', 'AI Assistant', 'المساعد الذكي'), sante: tr('Santé & coûts IA', 'Health & AI costs', 'الصحة وتكاليف الذكاء الاصطناعي'), finance: tr('Finance', 'Finance', 'المالية'), support: tr('Chatbot support', 'Support chatbot', 'روبوت الدعم') }[section as 'dashboard'] ?? ''}
+            sub={{ dashboard: tr('Vue d’ensemble de la plateforme PiloBrain.', 'Overview of the PiloBrain platform.', 'نظرة عامة على منصة PiloBrain.'), clients: tr('Gérez les accès et les espaces de chaque client.', 'Manage access and spaces for each client.', 'أدِر وصول ومساحات كل عميل.'), creer: tr('Créez le compte d’un nouveau client et choisissez ses cartes.', 'Create a new client account and choose its cards.', 'أنشئ حساب عميل جديد واختر بطاقاته.'), beta: tr('Les personnes qui ont demandé un accès à PiloBrain.', 'People who requested access to PiloBrain.', 'الأشخاص الذين طلبوا الوصول إلى PiloBrain.'), assistant: tr('Un assistant IA pensé pour l’administration : clients, accès, abonnements et demandes bêta.', 'An AI assistant built for administration: clients, access, subscriptions and beta requests.', 'مساعد ذكي للإدارة: العملاء والوصول والاشتراكات والطلبات التجريبية.'), sante: tr('Consommation IA par client et disponibilité de la plateforme.', 'AI usage per client and platform availability.', 'استهلاك الذكاء الاصطناعي لكل عميل وتوفر المنصة.'), finance: tr('Recettes, dépenses et ventes en ligne de toutes vos plateformes.', 'Income, expenses and online sales across all your platforms.', 'الإيرادات والمصاريف والمبيعات الإلكترونية لكل منصاتك.'), support: tr('Le texte qui sert de base de réponse au chatbot visible par tous les clients.', 'The text the chatbot visible to all clients answers from.', 'النص الذي يعتمد عليه الروبوت الظاهر لجميع العملاء.') }[section as 'dashboard'] ?? ''}
             right={<CarteDate lang={lang} />}
           />
         )}
@@ -809,6 +811,7 @@ export default function AdminPage() {
         {section === 'inbox' && <BoiteSupportAdmin lang={lang} />}
         {section === 'calendar' && <CalendrierAdmin lang={lang} />}
         {section === 'reglages' && <ReglagesAdmin lang={lang} />}
+        {section === 'finance' && <FinanceAdmin tr={tr} lang={lang} />}
         {section === 'assistant' && <AssistantAdmin clients={clients} beta={demandesBeta} tr={tr} lang={lang} />}
 
         {section === 'support' && (<>
