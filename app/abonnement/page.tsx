@@ -7,11 +7,12 @@ import { supabase } from '@/lib/supabase'
 
 type Lang = 'fr' | 'en' | 'ar'
 type Plan = { id: string; name: string; price: number; currency: string }
+type Abo = { statut: string | null; plan: string | null; echeance: string | null; acces: boolean; paiement: string | null }
 
 const TXT: Record<Lang, Record<string, string>> = {
-  fr: { titre: 'Mon abonnement PiloBrain', sub: 'Choisissez votre offre. Le paiement est sécurisé (carte bancaire, e-DINAR ou wallet).', payer: 'Payer', mois: 'par période', aucune: 'Aucune offre n’est disponible pour le moment.', bientot: 'Le paiement en ligne sera bientôt disponible. Contactez-nous pour activer votre abonnement.', erreur: 'Paiement impossible pour le moment. Réessayez dans un instant.', retour: '← Retour' },
-  en: { titre: 'My PiloBrain subscription', sub: 'Choose your plan. Payment is secure (bank card, e-DINAR or wallet).', payer: 'Pay', mois: 'per period', aucune: 'No plan is available right now.', bientot: 'Online payment will be available soon. Contact us to activate your subscription.', erreur: 'Payment is not possible right now. Please try again shortly.', retour: '← Back' },
-  ar: { titre: 'اشتراكي في PiloBrain', sub: 'اختر عرضك. الدفع آمن (بطاقة بنكية أو e-DINAR أو محفظة).', payer: 'ادفع', mois: 'للفترة', aucune: 'لا يوجد عرض متاح حالياً.', bientot: 'سيتوفر الدفع عبر الإنترنت قريباً. تواصل معنا لتفعيل اشتراكك.', erreur: 'تعذر الدفع حالياً. حاول مرة أخرى بعد قليل.', retour: '→ رجوع' },
+  fr: { titre: 'Mon abonnement PiloBrain', sub: 'Choisissez votre offre. Le paiement est sécurisé (carte bancaire, e-DINAR ou wallet).', payer: 'Payer', mois: 'par période', aucune: 'Aucune offre n’est disponible pour le moment.', bientot: 'Le paiement en ligne sera bientôt disponible. Contactez-nous pour activer votre abonnement.', erreur: 'Paiement impossible pour le moment. Réessayez dans un instant.', retour: '← Retour', actuel: 'Situation actuelle', payant: 'Abonnement actif', essai: 'Période d’essai', echeance: 'Prochaine échéance', coupe: 'Accès suspendu' },
+  en: { titre: 'My PiloBrain subscription', sub: 'Choose your plan. Payment is secure (bank card, e-DINAR or wallet).', payer: 'Pay', mois: 'per period', aucune: 'No plan is available right now.', bientot: 'Online payment will be available soon. Contact us to activate your subscription.', erreur: 'Payment is not possible right now. Please try again shortly.', retour: '← Back', actuel: 'Current status', payant: 'Active subscription', essai: 'Trial period', echeance: 'Next due date', coupe: 'Access suspended' },
+  ar: { titre: 'اشتراكي في PiloBrain', sub: 'اختر عرضك. الدفع آمن (بطاقة بنكية أو e-DINAR أو محفظة).', payer: 'ادفع', mois: 'للفترة', aucune: 'لا يوجد عرض متاح حالياً.', bientot: 'سيتوفر الدفع عبر الإنترنت قريباً. تواصل معنا لتفعيل اشتراكك.', erreur: 'تعذر الدفع حالياً. حاول مرة أخرى بعد قليل.', retour: '→ رجوع', actuel: 'الوضع الحالي', payant: 'اشتراك نشط', essai: 'فترة تجريبية', echeance: 'الاستحقاق القادم', coupe: 'الوصول معلّق' },
 }
 
 export default function AbonnementPage() {
@@ -19,6 +20,7 @@ export default function AbonnementPage() {
   const [lang, setLang] = useState<Lang>('fr')
   const [plans, setPlans] = useState<Plan[] | null>(null)
   const [configure, setConfigure] = useState(true)
+  const [abo, setAbo] = useState<Abo | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [erreur, setErreur] = useState('')
   const t = TXT[lang]
@@ -28,9 +30,9 @@ export default function AbonnementPage() {
     ;(async () => {
       const { data } = await supabase.auth.getSession()
       if (!data.session) { router.replace('/auth'); return }
-      const r = await fetch('/api/pay/plans')
+      const r = await fetch('/api/pay/plans', { headers: { Authorization: `Bearer ${data.session.access_token}` } })
       const j = await r.json().catch(() => ({ plans: [], configure: false }))
-      setPlans(j.plans ?? []); setConfigure(!!j.configure)
+      setPlans(j.plans ?? []); setConfigure(!!j.configure); setAbo(j.abonnement ?? null)
     })()
   }, [router])
 
@@ -58,6 +60,15 @@ export default function AbonnementPage() {
         <button onClick={() => router.back()} style={{ background: 'none', border: 'none', color: '#475A73', cursor: 'pointer', marginBottom: 12 }}>{t.retour}</button>
         <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 6px' }}>{t.titre}</h1>
         <p style={{ color: '#66768C', margin: '0 0 24px' }}>{t.sub}</p>
+        {abo && (
+          <div style={{ background: '#fff', border: '1px solid #E3E9F2', borderRadius: 14, padding: '14px 18px', marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+            <b>{t.actuel}</b>
+            <span style={{ fontSize: 12.5, fontWeight: 700, borderRadius: 99, padding: '3px 12px', background: abo.acces === false ? 'rgba(239,68,68,.12)' : abo.statut === 'payant' ? 'rgba(22,163,74,.12)' : 'rgba(245,158,11,.14)', color: abo.acces === false ? '#DC2626' : abo.statut === 'payant' ? '#16A34A' : '#B45309' }}>
+              {abo.acces === false ? t.coupe : abo.statut === 'payant' ? t.payant : t.essai}
+            </span>
+            {abo.echeance && <span style={{ color: '#66768C', fontSize: 13 }}>{t.echeance} : {new Date(abo.echeance).toLocaleDateString(lang === 'fr' ? 'fr-FR' : lang === 'ar' ? 'ar-TN' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
+          </div>
+        )}
         {(!configure || (plans && plans.length === 0)) && plans && <div style={{ background: '#fff', border: '1px solid #E3E9F2', borderRadius: 14, padding: 20 }}>{configure ? t.aucune : t.bientot}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
           {configure && (plans ?? []).map((p) => (

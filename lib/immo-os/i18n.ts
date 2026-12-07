@@ -19,6 +19,7 @@ const D: Record<string, [string, string, string]> = {
   'nav.teamsettings': ['Team & Settings', 'Équipe & Paramètres', 'الفريق والإعدادات'],
   'ts.sub': ['Agency details, team, WhatsApp, payments and settings.', 'Coordonnées de l’agence, équipe, WhatsApp, paiements et paramètres.', 'بيانات الوكالة والفريق والواتساب والمدفوعات والإعدادات.'],
   'ts.tab.settings': ['Settings', 'Paramètres', 'الإعدادات'],
+  'ts.tab.abonnement': ['Subscription', 'Abonnement', 'الاشتراك'],
   'back': ['Back to PiloBrain', 'Retour à PiloBrain', 'العودة إلى PiloBrain'],
   'tag1': ['Smarter Technology.', 'Une technologie plus intelligente.', 'تقنية أذكى.'],
   'tag2': ['Better Connections. More Deals.', 'De meilleures relations. Plus de transactions.', 'تواصل أفضل. صفقات أكثر.'],
